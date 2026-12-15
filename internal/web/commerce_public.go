@@ -22,7 +22,12 @@ func (h Handler) productPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isInquiryOnlySignage(product) {
-		http.Redirect(w, r, h.signageInquiryURL(), http.StatusSeeOther)
+		destination, lookupErr := h.signageInquiryURL(r.Context(), product)
+		if lookupErr != nil {
+			h.commerceError(w, "load signage preview", lookupErr)
+			return
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
 	data := h.productPageData(w, r, product)
@@ -43,7 +48,12 @@ func (h Handler) productBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isInquiryOnlySignage(product) {
-		http.Redirect(w, r, h.signageInquiryURL(), http.StatusSeeOther)
+		destination, lookupErr := h.signageInquiryURL(r.Context(), product)
+		if lookupErr != nil {
+			h.commerceError(w, "load signage preview", lookupErr)
+			return
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
 	page := h.productPageData(w, r, product)

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -13,22 +14,37 @@ import (
 	"github.com/bkroeze/oregon-dev-foundry/internal/templates"
 )
 
-func (h Handler) signageInquiryURL() string {
-	if h.config.ServicesEnabled {
-		return "/shop/vending-signage"
+func (h Handler) signageInquiryURL(ctx context.Context, product commerce.Product) (string, error) {
+	if !h.config.ServicesEnabled {
+		return "/#contact", nil
 	}
-	return "/#contact"
+	preview, err := h.signageProduct(ctx)
+	if errors.Is(err, commerce.ErrNotFound) {
+		return "/#contact", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if preview.Active && preview.ID == product.ID {
+		return "/shop/vending-signage", nil
+	}
+	return "/#contact", nil
 }
 
 func isInquiryOnlySignage(product commerce.Product) bool {
 	return strings.EqualFold(product.Slug, "vending-signage") || strings.EqualFold(product.MasterSKU, "SLATE-SIGNAGE")
 }
 
-func (h Handler) vendingSignagePage(w http.ResponseWriter, r *http.Request) {
-	product, err := h.commerce.ProductBySlug(r.Context(), "vending-signage")
+func (h Handler) signageProduct(ctx context.Context) (commerce.Product, error) {
+	product, err := h.commerce.ProductBySlug(ctx, "vending-signage")
 	if errors.Is(err, commerce.ErrNotFound) {
-		product, err = h.commerce.ProductByMasterSKU(r.Context(), "SLATE-SIGNAGE")
+		return h.commerce.ProductByMasterSKU(ctx, "SLATE-SIGNAGE")
 	}
+	return product, err
+}
+
+func (h Handler) vendingSignagePage(w http.ResponseWriter, r *http.Request) {
+	product, err := h.signageProduct(r.Context())
 	if errors.Is(err, commerce.ErrNotFound) || err == nil && !product.Active {
 		http.NotFound(w, r)
 		return

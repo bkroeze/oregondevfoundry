@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -78,6 +79,21 @@ func TestSignageUnavailableAndAccessiblePreviewFields(t *testing.T) {
 		if strings.Contains(html, forbidden) {
 			t.Errorf("unexpected obsolete or purchasing UI %q", forbidden)
 		}
+	}
+}
+
+// The approved pilot must reject overlong destinations instead of silently truncating a paste.
+func TestSignageURLInputAcceptsUntruncatedPaste(t *testing.T) {
+	var output bytes.Buffer
+	if err := templates.VendingSignagePage(templates.SignagePageData{}).Render(context.Background(), &output); err != nil {
+		t.Fatal(err)
+	}
+	input := regexp.MustCompile(`<input\b[^>]*\bid="signage-destination"[^>]*>`).FindString(output.String())
+	if input == "" {
+		t.Fatal("destination input is missing")
+	}
+	if regexp.MustCompile(`\bmaxlength\s*=`).MatchString(input) {
+		t.Fatal("destination input must not truncate a pasted URL")
 	}
 }
 

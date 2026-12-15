@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -71,4 +72,31 @@ func stringsBeforeHash(path string) string {
 		return "/"
 	}
 	return path
+}
+
+func TestSignageInquiryRedirectRequiresMatchingActivePreview(t *testing.T) {
+	for _, active := range []bool{false, true} {
+		t.Run(strconv.FormatBool(active), func(t *testing.T) {
+			_, users, store, gateway, mailer := commerceHandler(t)
+			_, err := store.CreateProduct(t.Context(), commerce.ProductParams{Slug: "slate-signage", MasterSKU: "SLATE-SIGNAGE", Name: "Slate signage", Type: commerce.ProductTypeOneTime, Active: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = store.CreateProduct(t.Context(), commerce.ProductParams{Slug: "vending-signage", MasterSKU: "OTHER-SLATE", Name: "Other signage", Type: commerce.ProductTypeOneTime, Active: active})
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := NewHandlerWithCommerce(config.Config{ServicesEnabled: true}, &fakeSender{}, fakeVerifier{}, users, store, gateway, mailer)
+			for _, path := range []string{"/shop/slate-signage", "/shop/blocks/SLATE-SIGNAGE"} {
+				response := serveWithCookies(h, http.MethodGet, path, nil, nil)
+				if response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/#contact" {
+					t.Fatalf("%s: status %d, destination %q", path, response.Code, response.Header().Get("Location"))
+				}
+				contact := serveWithCookies(h, http.MethodGet, "/", nil, nil)
+				if contact.Code != http.StatusOK || !strings.Contains(contact.Body.String(), `id="contact"`) {
+					t.Fatalf("contact destination status %d", contact.Code)
+				}
+			}
+		})
+	}
 }
