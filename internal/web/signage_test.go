@@ -69,7 +69,7 @@ func TestSignageUnavailableAndAccessiblePreviewFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := output.String()
-	for _, attribute := range []string{`maxlength="20"`, `maxlength="200"`, `type="url"`, `for="signage-title"`, `for="signage-destination"`, `data-signage-empty`, `disabled`, `href="/#contact"`} {
+	for _, attribute := range []string{`maxlength="20"`, `type="url"`, `for="signage-title"`, `for="signage-destination"`, `data-signage-empty`, `disabled`, `href="/#contact"`} {
 		if !strings.Contains(html, attribute) {
 			t.Errorf("missing field/control attribute %q", attribute)
 		}

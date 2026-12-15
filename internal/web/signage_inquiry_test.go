@@ -3,14 +3,16 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/bkroeze/oregon-dev-foundry/internal/commerce"
+	"github.com/bkroeze/oregon-dev-foundry/internal/config"
 )
 
 // The approved invoice pilot keeps slate signage inquiry-only, even when catalog stock exists.
 func TestSignageInvoicePilotRejectsGenericPurchases(t *testing.T) {
-	handler, _, store, gateway, _ := commerceHandler(t)
+	handler, users, store, gateway, mailer := commerceHandler(t)
 	product, err := store.CreateProduct(t.Context(), commerce.ProductParams{Slug: "slate-signage", MasterSKU: "SLATE-SIGNAGE", Name: "Slate signage", Type: commerce.ProductTypeOneTime, Active: true})
 	if err != nil {
 		t.Fatal(err)
@@ -20,10 +22,21 @@ func TestSignageInvoicePilotRejectsGenericPurchases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/shop/slate-signage", "/shop/blocks/SLATE-SIGNAGE"} {
-		response := serveWithCookies(handler, http.MethodGet, path, nil, nil)
-		if response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/shop/vending-signage" {
-			t.Fatalf("%s = %d, location %q", path, response.Code, response.Header().Get("Location"))
+	for _, enabled := range []bool{false, true} {
+		h := NewHandlerWithCommerce(config.Config{ServicesEnabled: enabled}, &fakeSender{}, fakeVerifier{}, users, store, gateway, mailer)
+		for _, path := range []string{"/shop/slate-signage", "/shop/blocks/SLATE-SIGNAGE"} {
+			response := serveWithCookies(h, http.MethodGet, path, nil, nil)
+			want := "/#contact"
+			if enabled {
+				want = "/shop/vending-signage"
+			}
+			if response.Code != http.StatusSeeOther || response.Header().Get("Location") != want {
+				t.Fatalf("%s = %d, location %q, want %q", path, response.Code, response.Header().Get("Location"), want)
+			}
+			destination := serveWithCookies(h, http.MethodGet, stringsBeforeHash(want), nil, nil)
+			if destination.Code != http.StatusOK || (!enabled && !strings.Contains(destination.Body.String(), `id="contact"`)) {
+				t.Fatalf("%s: inquiry destination status %d", path, destination.Code)
+			}
 		}
 	}
 	cookies := csrfCookies(t, handler, "/cart")
@@ -43,4 +56,19 @@ func TestSignageInvoicePilotRejectsGenericPurchases(t *testing.T) {
 	if checkout.Code != http.StatusUnprocessableEntity || len(gateway.created) != 0 {
 		t.Fatalf("existing cart checkout = %d, sessions = %d", checkout.Code, len(gateway.created))
 	}
+	_, err = store.UpdateProduct(t.Context(), product.ID, commerce.ProductParams{Slug: product.Slug, MasterSKU: product.MasterSKU, Name: product.Name, Type: commerce.ProductTypeSubscription, Active: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	subscription := serveForm(handler, http.MethodPost, "/subscriptions/checkout", url.Values{"csrf_token": {cookies[csrfCookie].Value}, "sku": {sku.SKU}, "name": {"Slate Buyer"}, "email": {"buyer@example.com"}}, cookies)
+	if subscription.Code != http.StatusUnprocessableEntity || len(gateway.created) != 0 {
+		t.Fatalf("subscription checkout = %d, sessions = %d", subscription.Code, len(gateway.created))
+	}
+}
+
+func stringsBeforeHash(path string) string {
+	if path == "/#contact" {
+		return "/"
+	}
+	return path
 }

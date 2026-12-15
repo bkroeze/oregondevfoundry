@@ -41,7 +41,7 @@ Administrators manage products, primary and add-on SKUs, prices, finite or unlim
 - **Evidence:** a non-admin receives access denied; the admin changes persist; public price, stock, and shipping reflect active catalog state while inactive records remain visible in admin history.
 - **Image check:** `go test ./internal/media ./internal/commerce ./internal/web`; browser-smoke `/admin/catalog` uploads, resized dimensions, enabled/disabled states, generic product galleries, and signage size/stand preview swapping.
 - Upload separate no-stand and stand images for each signage primary SKU. Product-default images are shown in generic product galleries, not substituted for exact signage previews.
-- **Configurator check:** `go test ./internal/web -run 'TestSignage|TestVendingSignage'`; browser-smoke URL QR decoding and invalid-URL removal, logo upload/clear, all fonts, arbitrary-SKU JSON layout, and pinned desktop/mobile preview. Frontend composition is in `internal/web/static/script.js`; authored page is `internal/templates/services.templ`. Blank-background photos are user-supplied; absent assets use a labeled approximation.
+- **Configurator check:** `go test ./internal/web -run 'TestSignage|TestVendingSignage'`; browser-smoke URL QR decoding and invalid-URL removal, logo upload/clear, all fonts, arbitrary-SKU JSON layout, and pinned desktop/mobile preview. Frontend composition is in `internal/web/static/signage-v1.js`; authored page is `internal/templates/services.templ`. Blank-background photos are user-supplied; absent assets use a labeled approximation.
 
 ## Gotchas
 

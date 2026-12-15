@@ -180,7 +180,7 @@ Verify the image ID corresponds to the selected release and the mount still poin
 
 Auth and commerce migrations run automatically at startup against `DATABASE_PATH`. There is no separate SQL migration command to run, and you must not copy a local development DB into production. Existing accounts/roles and orders remain in the existing database. This release adds the commerce image/seed tables `commerce_product_images` and `commerce_catalog_seeds`.
 
-Signage seeding runs only with `SERVICES_ENABLED=true`, and only once. It preserves an existing signage slug and later admin changes. A newly seeded catalog enables the default 4×4 size and stand; other sizes start disabled. Zero inventory makes this an inquiry/preview-only flow, not a checkout-ready stock configuration.
+Signage seeding runs only with `SERVICES_ENABLED=true`, and only once. It preserves an existing signage slug and later admin changes. A newly seeded catalog enables the default 4×4 size and stand; other sizes start disabled. Signage remains inquiry-only even with inventory: generic product links route to the preview or contact, and both cart and subscription checkout reject it.
 
 A seed failure can leave the process listening while every request, including `/healthz`, returns `500` with “application catalog is unavailable.” A running-container indicator is not proof of success: verify health, the actual public signage page, and authenticated catalog below, and investigate application logs privately if they fail.
 
@@ -255,7 +255,8 @@ Both health responses should be `ok`. Also check in the browser:
 - Imports accept JPEG/PNG only, at most 8 MiB and 20 megapixels, and normalize to a maximum 1200-pixel edge without upscaling. Confirm imported images display on the public preview and their `/media/products/...` URLs return images.
 - Verify files actually exist under host `/data/coolify/applications/odf-prod/data/media` (use interactive `sudo` if needed), not just in the container/image layer.
 - Availability is independent of photos: enabling a size/stand option without photos must still show the enabled option with its no-photo state. Disable it again if it is not intended for launch. Do not enable paid inventory just to test the preview.
-- Verify the title limit of 20 characters and URL limit of 200 characters. This is a preview/inquiry flow, not order submission. Check the default 4×4 and stand behavior and disabled options; existing admin changes should not be reset by the seed.
+- Exercise the preview with a valid URL and an overlong pasted URL; confirm the first draws the correct QR and the second is rejected without truncation. Check the default 4×4 and disabled options. Verify generic signage links reach inquiry, and verify blocked purchase paths only with disposable data in an isolated test app. Do not attempt a live purchase.
+- Confirm the page loads its matching versioned configurator script and stylesheet, including after rollback; do not depend on a cached shared script to match the selected image.
 - With maintenance still in place, restart/redeploy the same pinned release, recapture the single running `CID`, and repeat health, login, catalog, and image checks. Uploaded files and admin credentials must persist.
 
 Only after these pass, restore public traffic and deliberately resume the desired automation. Test-app experiments must use their **own** storage/database, never the production bind.

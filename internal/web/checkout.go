@@ -35,8 +35,12 @@ func (h Handler) checkoutCart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "your cart is empty", http.StatusUnprocessableEntity)
 		return
 	}
+	checkedProducts := make(map[int64]bool)
 	for _, item := range cart.Items {
-		product, loadErr := h.commerce.ProductByID(r.Context(), item.SKU.ProductID)
+		if checkedProducts[item.SKU.ProductID] {
+			continue
+		}
+		product, loadErr := h.commerce.ProductIdentityByID(r.Context(), item.SKU.ProductID)
 		if loadErr != nil {
 			h.commerceError(w, "load cart product", loadErr)
 			return
@@ -45,6 +49,7 @@ func (h Handler) checkoutCart(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "remove slate signage from your cart and contact us to request a proof", http.StatusUnprocessableEntity)
 			return
 		}
+		checkedProducts[item.SKU.ProductID] = true
 	}
 	if handled, resumeErr := h.resumeCartCheckout(w, r, cart); resumeErr != nil {
 		h.commerceError(w, "resume Stripe checkout", resumeErr)
@@ -111,9 +116,12 @@ func (h Handler) checkoutSubscription(w http.ResponseWriter, r *http.Request) {
 	}
 	name, email := strings.TrimSpace(r.FormValue("name")), strings.TrimSpace(r.FormValue("email"))
 	problems := validateBuyer(name, email)
-	sku, err := h.resolvePostedSKU(r, r.FormValue("sku"), commerce.ProductTypeSubscription)
+	sku, product, err := h.resolvePostedSKU(r, r.FormValue("sku"), commerce.ProductTypeSubscription)
 	if err != nil {
 		problems["sku"] = "Select an available monthly plan."
+	} else if isInquiryOnlySignage(product) {
+		http.Error(w, "slate signage is available by inquiry only", http.StatusUnprocessableEntity)
+		return
 	}
 	if len(problems) != 0 {
 		product, loadErr := h.commerce.FindProduct(r.Context(), r.FormValue("sku"))
@@ -122,6 +130,10 @@ func (h Handler) checkoutSubscription(w http.ResponseWriter, r *http.Request) {
 		}
 		if loadErr != nil {
 			h.renderCommerceInputError(w, r, err)
+			return
+		}
+		if isInquiryOnlySignage(product) {
+			http.Error(w, "slate signage is available by inquiry only", http.StatusUnprocessableEntity)
 			return
 		}
 		account := h.accountView(w, r)

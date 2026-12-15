@@ -65,11 +65,11 @@ type SignagePageData struct {
 templ VendingSignagePage(data SignagePageData) {
 	<!DOCTYPE html>
 	<html lang="en">
-		@PageHead("Slate vending signage")
+		@PageHeadWithStyle("Slate vending signage", "/static/signage-v1.css")
 		<body>
 			<a class="skip-link" href="#main">Skip to content</a>
 			@SiteHeader(data.Account)
-			<main id="main" class="product-main signage-main" data-signage>
+			<main id="main" class="product-main signage-main" data-signage-v1>
 				<section class="product-hero section-pad">
 					<div class="product-copy">
 						<p class="kicker">Market vendors / Signage</p>
@@ -147,7 +147,7 @@ templ VendingSignagePage(data SignagePageData) {
 								<option value="georgia">Georgia — classic serif</option>
 							</select>
 							<label for="signage-destination">Destination URL <span>(up to 200 characters after encoding)</span></label>
-							<input id="signage-destination" name="signage-destination" type="url" maxlength="200" placeholder="https://example.com/shop" aria-describedby="signage-url-status signage-details-note" autocomplete="off" spellcheck="false"/>
+							<input id="signage-destination" name="signage-destination" type="url" placeholder="https://example.com/shop" aria-describedby="signage-url-status signage-details-note" autocomplete="off" spellcheck="false"/>
 							<p id="signage-url-status" role="status" aria-live="polite">Enter a complete https:// or http:// URL to generate your QR code.</p>
 							<label for="signage-logo">Logo <span>(optional, stays in this browser)</span></label>
 							<input id="signage-logo" name="signage-logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="signage-logo-help signage-logo-status"/>
@@ -166,6 +166,7 @@ templ VendingSignagePage(data SignagePageData) {
 				</section>
 			</main>
 			<script src="/static/vendor/qrcode-generator-1.4.4.js"></script>
+			<script src="/static/signage-v1.js"></script>
 			@PageFooter()
 		</body>
 	</html>

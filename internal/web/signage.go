@@ -13,6 +13,13 @@ import (
 	"github.com/bkroeze/oregon-dev-foundry/internal/templates"
 )
 
+func (h Handler) signageInquiryURL() string {
+	if h.config.ServicesEnabled {
+		return "/shop/vending-signage"
+	}
+	return "/#contact"
+}
+
 func isInquiryOnlySignage(product commerce.Product) bool {
 	return strings.EqualFold(product.Slug, "vending-signage") || strings.EqualFold(product.MasterSKU, "SLATE-SIGNAGE")
 }

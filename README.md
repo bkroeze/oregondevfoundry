@@ -188,12 +188,12 @@ just check      # generation consistency, format, tests, vet, and build
 | `GET /media/products/{filename}` | Serve normalized, immutable imported product images. |
 | `GET, POST /admin/users...` | Admin-only user CRUD, account details, and order/subscription history; admin password changes remain CLI-only. |
 | `GET, POST /admin/products...` | Admin-only product, SKU, inventory, pricing, and fixed-shipping management. |
-| `GET /shop/{slug}` | Render any active database-backed product. |
-| `GET /shop/blocks/{key}` | Render a reusable purchase block by product slug, master SKU, or variation SKU. |
+| `GET /shop/{slug}` | Render an active product; signage redirects to preview or contact. |
+| `GET /shop/blocks/{key}` | Render a purchase block by slug or SKU; signage redirects to preview or contact. |
 | `GET /cart` | Review the one-time product cart. |
 | `POST /cart/items...` | Add, update, or remove one-time cart items. |
 | `POST /checkout` | Snapshot a cart and create one-time Embedded Checkout. |
-| `POST /subscriptions/checkout` | Create a separate monthly Embedded Checkout session. |
+| `POST /subscriptions/checkout` | Create a monthly Embedded Checkout session, excluding inquiry-only signage. |
 | `GET /checkout/return` | Verify Stripe session state and render confirmation. |
 | `POST /stripe/webhook` | Verify Stripe signatures and idempotently fulfill paid sessions. |
 | `GET, POST /account/invite` | Activate an account requested during purchase. |

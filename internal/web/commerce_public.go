@@ -22,7 +22,7 @@ func (h Handler) productPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isInquiryOnlySignage(product) {
-		http.Redirect(w, r, "/shop/vending-signage", http.StatusSeeOther)
+		http.Redirect(w, r, h.signageInquiryURL(), http.StatusSeeOther)
 		return
 	}
 	data := h.productPageData(w, r, product)
@@ -43,7 +43,7 @@ func (h Handler) productBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if isInquiryOnlySignage(product) {
-		http.Redirect(w, r, "/shop/vending-signage", http.StatusSeeOther)
+		http.Redirect(w, r, h.signageInquiryURL(), http.StatusSeeOther)
 		return
 	}
 	page := h.productPageData(w, r, product)

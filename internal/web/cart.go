@@ -24,14 +24,9 @@ func (h Handler) addCartItem(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "quantity must be between 1 and 99", http.StatusUnprocessableEntity)
 		return
 	}
-	sku, err := h.resolvePostedSKU(r, r.FormValue("sku"), commerce.ProductTypeOneTime)
+	sku, product, err := h.resolvePostedSKU(r, r.FormValue("sku"), commerce.ProductTypeOneTime)
 	if err != nil {
 		h.renderCommerceInputError(w, r, err)
-		return
-	}
-	product, err := h.commerce.ProductByID(r.Context(), sku.ProductID)
-	if err != nil {
-		h.commerceError(w, "load product", err)
 		return
 	}
 	if isInquiryOnlySignage(product) {
@@ -176,18 +171,18 @@ func (h Handler) removeCartItem(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/cart", http.StatusSeeOther)
 }
 
-func (h Handler) resolvePostedSKU(r *http.Request, code string, productType commerce.ProductType) (commerce.SKU, error) {
+func (h Handler) resolvePostedSKU(r *http.Request, code string, productType commerce.ProductType) (commerce.SKU, commerce.Product, error) {
 	sku, err := h.commerce.SKUByCode(r.Context(), strings.TrimSpace(code))
 	if err == nil {
 		product, productErr := h.commerce.ProductByID(r.Context(), sku.ProductID)
 		if productErr != nil || product.Type != productType || !product.Active || !sku.Active || sku.Kind != commerce.SKUKindPrimary {
-			return commerce.SKU{}, commerce.ErrInvalidInput
+			return commerce.SKU{}, commerce.Product{}, commerce.ErrInvalidInput
 		}
-		return sku, nil
+		return sku, product, nil
 	}
 	product, productErr := h.commerce.ProductByMasterSKU(r.Context(), strings.TrimSpace(code))
 	if productErr != nil || product.Type != productType || !product.Active {
-		return commerce.SKU{}, commerce.ErrNotFound
+		return commerce.SKU{}, commerce.Product{}, commerce.ErrNotFound
 	}
 	var available []commerce.SKU
 	for _, candidate := range product.SKUs {
@@ -196,9 +191,9 @@ func (h Handler) resolvePostedSKU(r *http.Request, code string, productType comm
 		}
 	}
 	if len(available) != 1 {
-		return commerce.SKU{}, commerce.ErrInvalidInput
+		return commerce.SKU{}, commerce.Product{}, commerce.ErrInvalidInput
 	}
-	return available[0], nil
+	return available[0], product, nil
 }
 
 func (h Handler) openCart(w http.ResponseWriter, r *http.Request) (commerce.Cart, error) {
