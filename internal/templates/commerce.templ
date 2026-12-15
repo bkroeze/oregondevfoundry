@@ -20,7 +20,7 @@ type SKUView struct {
 	ID                string
 	SKU               string
 	Name              string
-	Description       string
+	OptionsJSON       string
 	Kind              string
 	Price             Money
 	PriceCents        int64
@@ -918,7 +918,7 @@ templ AdminProductPage(data AdminProductData) {
 													<label>Price in cents<input name="price_cents" type="number" min="0" step="1" inputmode="numeric" required value={ commerceInt(sku.PriceCents) }/></label>
 													<label>Stripe price ID <span>(optional)</span><input name="stripe_price_id" maxlength="120" value={ sku.StripePriceID }/></label>
 													<label>Inventory quantity<input name="inventory_quantity" type="number" min="0" step="1" inputmode="numeric" value={ commerceQuantity(sku.InventoryQuantity) }/></label>
-													<label class="admin-form-wide">Option data (JSON) <span>(optional)</span><input name="options_json" maxlength="2000" value={ sku.Description }/></label>
+													<label class="admin-form-wide">Option data (JSON) <span>(optional)</span><textarea name="options_json" rows="6" maxlength="2000" spellcheck="false">{ sku.OptionsJSON }</textarea></label>
 												</div>
 												<div class="admin-check-row">
 													<label class="commerce-check-label">
@@ -957,7 +957,7 @@ templ AdminProductPage(data AdminProductData) {
 										<label>Price in cents<input name="price_cents" type="number" min="0" step="1" inputmode="numeric" required/></label>
 										<label>Stripe price ID <span>(optional)</span><input name="stripe_price_id" maxlength="120"/></label>
 										<label>Inventory quantity <span>(optional)</span><input name="inventory_quantity" type="number" min="0" step="1" inputmode="numeric"/></label>
-										<label class="admin-form-wide">Option data (JSON) <span>(optional)</span><input name="options_json" maxlength="2000"/></label>
+										<label class="admin-form-wide">Option data (JSON) <span>(optional)</span><textarea name="options_json" rows="6" maxlength="2000" spellcheck="false"></textarea></label>
 									</div>
 									<div class="admin-check-row"><label class="commerce-check-label"><input type="checkbox" name="inventory_tracked" value="true"/><span>Track inventory</span></label><label class="commerce-check-label"><input type="checkbox" name="active" value="true" checked/><span>Active</span></label></div>
 									<button class="commerce-text-button" type="submit">Add SKU</button>

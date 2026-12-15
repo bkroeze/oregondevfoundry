@@ -81,7 +81,7 @@ func skuView(sku commerce.SKU, productID int64, admin bool) templates.SKUView {
 		ID:            strconv.FormatInt(sku.ID, 10),
 		SKU:           sku.SKU,
 		Name:          sku.Name,
-		Description:   optionSummary(sku.OptionsJSON),
+		OptionsJSON:   sku.OptionsJSON,
 		Kind:          string(sku.Kind),
 		Price:         money(sku.PriceCents, "USD"),
 		PriceCents:    sku.PriceCents,

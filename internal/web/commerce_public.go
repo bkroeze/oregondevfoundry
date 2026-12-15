@@ -21,6 +21,10 @@ func (h Handler) productPage(w http.ResponseWriter, r *http.Request) {
 		h.commerceError(w, "load product", err)
 		return
 	}
+	if isInquiryOnlySignage(product) {
+		http.Redirect(w, r, "/shop/vending-signage", http.StatusSeeOther)
+		return
+	}
 	data := h.productPageData(w, r, product)
 	if !h.loadProductImages(w, r, product, &data.Product) {
 		return
@@ -36,6 +40,10 @@ func (h Handler) productBlock(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.commerceError(w, "load product block", err)
+		return
+	}
+	if isInquiryOnlySignage(product) {
+		http.Redirect(w, r, "/shop/vending-signage", http.StatusSeeOther)
 		return
 	}
 	page := h.productPageData(w, r, product)

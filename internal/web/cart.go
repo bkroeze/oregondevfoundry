@@ -29,6 +29,15 @@ func (h Handler) addCartItem(w http.ResponseWriter, r *http.Request) {
 		h.renderCommerceInputError(w, r, err)
 		return
 	}
+	product, err := h.commerce.ProductByID(r.Context(), sku.ProductID)
+	if err != nil {
+		h.commerceError(w, "load product", err)
+		return
+	}
+	if isInquiryOnlySignage(product) {
+		http.Error(w, "slate signage is available by inquiry only", http.StatusUnprocessableEntity)
+		return
+	}
 	addonIDs := make([]int64, 0, len(r.Form["addon_sku"]))
 	for _, code := range r.Form["addon_sku"] {
 		addon, loadErr := h.commerce.SKUByCode(r.Context(), code)

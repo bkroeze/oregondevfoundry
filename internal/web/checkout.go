@@ -35,6 +35,17 @@ func (h Handler) checkoutCart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "your cart is empty", http.StatusUnprocessableEntity)
 		return
 	}
+	for _, item := range cart.Items {
+		product, loadErr := h.commerce.ProductByID(r.Context(), item.SKU.ProductID)
+		if loadErr != nil {
+			h.commerceError(w, "load cart product", loadErr)
+			return
+		}
+		if isInquiryOnlySignage(product) {
+			http.Error(w, "remove slate signage from your cart and contact us to request a proof", http.StatusUnprocessableEntity)
+			return
+		}
+	}
 	if handled, resumeErr := h.resumeCartCheckout(w, r, cart); resumeErr != nil {
 		h.commerceError(w, "resume Stripe checkout", resumeErr)
 		return

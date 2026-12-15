@@ -252,16 +252,45 @@ footer p { margin: 0; }
 .product-price { margin: 0; padding: .8rem 1rem; display: inline-block; border: 2px solid var(--ink); background: white; font: .8rem "DM Mono", monospace; text-transform: uppercase; }
 .product-price strong { font-size: 1.15rem; }
 .product-preview { position: relative; }
-.signage-preview { align-self: start; padding: clamp(1.25rem, 3vw, 2rem); border: 2px solid var(--ink); background: #faf7f0; }
-.signage-preview img { display: block; width: 100%; height: auto; }
-.signage-preview [hidden] { display: none; }
-.signage-caption { color: var(--muted); font-size: .85rem; }
-.signage-fields { display: grid; gap: .75rem; }
-.signage-fields label { font-weight: 600; }
-.signage-fields label span { font-weight: 400; }
-.signage-fields input { width: 100%; min-width: 0; min-height: 48px; padding: .75rem; border: 2px solid var(--ink); background: white; color: var(--ink); font: inherit; }
-.signage-fields input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.signage-fields p { color: var(--muted); }
+@font-face {
+  font-family: "Rye";
+  src: url("/static/fonts/rye/Rye-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.signage-main .signage-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); align-items: start; gap: clamp(1.5rem, 4vw, 4rem); background: #faf8f3; }
+.signage-main .signage-preview { position: sticky; top: 90px; grid-column: 2; grid-row: 1; align-self: start; min-width: 0; padding: 1rem; border: 2px solid var(--ink); background: #faf7f0; z-index: 2; }
+.signage-main .signage-controls { grid-column: 1; grid-row: 1; min-width: 0; }
+.signage-main .signage-controls .section-heading { display: block; margin-bottom: 2rem; }
+.signage-main .signage-controls h2 { font-size: clamp(2rem, 4vw, 3.5rem); }
+.signage-main .signage-canvas-frame { display: flex; align-items: center; justify-content: center; background: #e8e4dc; }
+.signage-main [data-signage-canvas] { display: block; width: 100%; height: min(58svh, 540px); object-fit: contain; }
+.signage-main .signage-caption { margin: .75rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.signage-main .signage-fields { display: grid; gap: .75rem; }
+.signage-main .signage-fields label { font-weight: 600; }
+.signage-main .signage-fields label span { font-weight: 400; }
+.signage-main .signage-fields input, .signage-main .signage-fields select { width: 100%; min-width: 0; min-height: 48px; padding: .75rem; border: 2px solid var(--ink); border-radius: 0; background: white; color: var(--ink); font: inherit; }
+.signage-main .signage-fields input[type="file"] { font-size: .85rem; }
+.signage-main :is(input, select, button, summary, a) { scroll-margin-top: 100px; }
+.signage-main :is(input, select, button, summary):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.signage-main .signage-fields [aria-invalid="true"] { border-color: #a72c1e; }
+.signage-main .signage-fields p, .signage-main .signage-help { margin: 0 0 1rem; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.signage-main .option-group .signage-help { margin-top: .75rem; }
+.signage-main .signage-clear { justify-self: start; min-height: 44px; padding: .6rem 1rem; border: 2px solid var(--ink); background: white; color: var(--ink); font: inherit; cursor: pointer; }
+.signage-main .signage-clear:disabled { opacity: .55; cursor: not-allowed; }
+.signage-main .signage-reference { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--ink); }
+.signage-main .signage-reference summary { cursor: pointer; font-weight: 600; line-height: 1.5; }
+.signage-main .signage-reference img { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
+.signage-main .signage-reference p { margin-top: 1rem; }
+.signage-main [hidden] { display: none; }
+@media (max-width: 850px) {
+  .signage-main .signage-workspace { display: block; padding: 1rem var(--pad) 3rem; }
+  .signage-main .signage-preview { top: 64px; margin: 0 0 1.5rem; padding: .5rem; box-shadow: 0 5px 0 #faf8f3; }
+  .signage-main [data-signage-canvas] { height: min(24svh, 180px); }
+  .signage-main .signage-caption { margin-top: .4rem; font-size: .73rem; line-height: 1.3; }
+  .signage-main :is(input, select, button, summary, a) { scroll-margin-top: calc(64px + min(24svh, 180px) + 7rem); }
+}
 .option-grid label:has(input:disabled) { background: #eeeae2; color: var(--muted); cursor: not-allowed; }
 .catalog-product-images { display: grid; gap: 1rem; margin-block: 1rem; }
 .catalog-product-images figure { margin: 0; }

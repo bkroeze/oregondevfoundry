@@ -18,7 +18,7 @@ templ ServicesPage(account AccountView) {
 						<article class="service-card service-card-featured">
 							<span class="plate">Artists, makers &amp; growers · Market vendors</span>
 							<h3>Custom QR code signage</h3>
-							<p>Slate tabletop displays for your shop, menu, or payment destination, with an optional wooden stand. Explore the available sizes and saved product photos, then contact us to discuss your sign.</p>
+							<p>Slate tabletop displays for your shop, menu, or payment destination, with an optional wooden stand. Create a live title, QR code, and logo preview, then contact us to discuss your sign.</p>
 							<ul class="market-list">
 								<li>Farmers markets</li>
 								<li>Art &amp; craft fairs</li>
@@ -49,6 +49,7 @@ type SignageOption struct {
 	Selected      bool
 	ImageURL      string
 	StandImageURL string
+	ConfigJSON    string
 }
 
 type SignagePageData struct {
@@ -68,16 +69,29 @@ templ VendingSignagePage(data SignagePageData) {
 		<body>
 			<a class="skip-link" href="#main">Skip to content</a>
 			@SiteHeader(data.Account)
-			<main id="main" class="product-main" data-signage>
+			<main id="main" class="product-main signage-main" data-signage>
 				<section class="product-hero section-pad">
-					<div class="product-layout">
-						<div class="product-copy">
-							<p class="kicker">Market vendors / Signage</p>
-							<h1>Slate signage.<br/>Made for your table.</h1>
-							<p class="product-intro">Explore a slate display for your shop, menu, or payment destination, with an optional wooden stand.</p>
-							<p>This is a preview and inquiry tool, not a checkout. Contact us to discuss your sign and confirm the details.</p>
+					<div class="product-copy">
+						<p class="kicker">Market vendors / Signage</p>
+						<h1>Slate signage.<br/>Made for your table.</h1>
+						<p class="product-intro">Make a live preview for your shop, menu, or payment destination. Choose a size, add your title and logo, and generate a QR code.</p>
+						<p>Preview and inquiry only—not a checkout or production proof. Nothing you enter or upload is saved or sent.</p>
+					</div>
+				</section>
+				<section class="signage-workspace section-pad" aria-label="Signage configurator">
+					<aside class="signage-preview" aria-label="Live signage preview">
+						<div class="signage-canvas-frame">
+							<canvas data-signage-canvas width="1200" height="1200" role="img" aria-label="Slate preview. Enter a title and destination URL to personalize it.">Your personalized slate preview requires a browser with canvas support.</canvas>
 						</div>
-						<div class="product-preview signage-preview">
+						<p class="signage-caption" data-signage-status role="status" aria-live="polite">Live preview loading. Plain slate is an approximation, not a photograph.</p>
+					</aside>
+					<div class="product-config signage-controls">
+						<div class="section-heading">
+							<p class="kicker">Explore your sign</p>
+							<h2>Make it yours.</h2>
+						</div>
+						<details class="signage-reference signage-product-reference" aria-live="polite">
+							<summary>Product photograph</summary>
 							<img
 								data-signage-image
 								alt={ data.ImageAlt }
@@ -87,24 +101,14 @@ templ VendingSignagePage(data SignagePageData) {
 								}
 							/>
 							<p data-signage-empty hidden?={ data.ImageURL != "" }>No saved photograph is available for this configuration yet.</p>
-							<p class="signage-caption">Saved product photos only. Your title and destination do not change the photograph; no QR code is generated here.</p>
-							<p class="signage-caption" data-signage-status role="status" aria-live="polite"></p>
-						</div>
-					</div>
-				</section>
-				<section class="product-config-section section-pad">
-					<div class="section-heading">
-						<p class="kicker">Explore your sign</p>
-						<h2>Choose the options.</h2>
-						<p>Unavailable sizes remain visible so you can see the range. Only currently enabled options can be selected.</p>
-					</div>
-					<div class="product-config">
+							<p class="signage-help">This exact size/stand catalog photo is separate from your personalized preview.</p>
+						</details>
 						<fieldset class="option-group">
 							<legend>Slate size</legend>
 							<div class="option-grid">
 								for _, option := range data.Options {
 									<label>
-										<input type="radio" name="signage-size" value={ option.ID } checked?={ option.Selected } disabled?={ !option.Active } data-signage-size data-name={ option.Name } data-image={ option.ImageURL } data-stand-image={ option.StandImageURL }/>
+										<input type="radio" name="signage-size" value={ option.ID } checked?={ option.Selected } disabled?={ !option.Active } data-signage-size data-name={ option.Name } data-config={ option.ConfigJSON } data-image={ option.ImageURL } data-stand-image={ option.StandImageURL }/>
 										<span>
 											{ option.Name }
 											if !option.Active {
@@ -131,15 +135,29 @@ templ VendingSignagePage(data SignagePageData) {
 									</span>
 								</label>
 							</div>
+							<p class="signage-help">A stand appears in the live preview only when a matching blank background is available.</p>
 						</fieldset>
 						<div class="signage-fields">
 							<label for="signage-title">Title <span>(up to 20 characters)</span></label>
-							<input id="signage-title" name="signage-title" type="text" maxlength="20" aria-describedby="signage-details-note"/>
-							<label for="signage-destination">Destination URL <span>(up to 200 characters)</span></label>
-							<input id="signage-destination" name="signage-destination" type="url" maxlength="200" placeholder="https://example.com/shop" aria-describedby="signage-details-note"/>
-							<p id="signage-details-note">These details are for planning only: they are not saved or sent. Include your title, destination URL, size, and stand preference when you contact us. The saved photo is not a personalized proof.</p>
+							<input id="signage-title" name="signage-title" type="text" maxlength="20" placeholder="Your market name" aria-describedby="signage-details-note"/>
+							<label for="signage-font">Title font</label>
+							<select id="signage-font" name="signage-font">
+								<option value="rye">Rye — western lettering</option>
+								<option value="arial">Arial — simple sans serif</option>
+								<option value="georgia">Georgia — classic serif</option>
+							</select>
+							<label for="signage-destination">Destination URL <span>(up to 200 characters after encoding)</span></label>
+							<input id="signage-destination" name="signage-destination" type="url" maxlength="200" placeholder="https://example.com/shop" aria-describedby="signage-url-status signage-details-note" autocomplete="off" spellcheck="false"/>
+							<p id="signage-url-status" role="status" aria-live="polite">Enter a complete https:// or http:// URL to generate your QR code.</p>
+							<label for="signage-logo">Logo <span>(optional, stays in this browser)</span></label>
+							<input id="signage-logo" name="signage-logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="signage-logo-help signage-logo-status"/>
+							<p id="signage-logo-help">PNG, JPEG, or WebP; up to 5 MiB and 16 megapixels. Transparent artwork works best. Dark details become light-gray engraving; white backgrounds disappear.</p>
+							<button class="signage-clear" type="button" data-signage-clear disabled>Clear logo</button>
+							<p id="signage-logo-status" role="status" aria-live="polite">No logo selected. Your file is never uploaded.</p>
+							<p id="signage-details-note">Your preview disappears when you leave or reload. To request a proof, include the destination URL, title, font, size, and stand preference in your message. If you want a logo, mention it and we will arrange a private way to share it; your logo is not sent by this page.</p>
+							<p>We will confirm availability, a proof, the total, and delivery details before requesting payment by invoice. The initial paid pilot is a 4×4 slate without a stand; other options are inquiry only. Final engraving and scan quality must be confirmed before production.</p>
 						</div>
-						<noscript><p>JavaScript is needed to switch saved photographs when you change options. The initial photograph, if available, shows the default size without a stand.</p></noscript>
+						<noscript><p>JavaScript is required for the live preview, local logo processing, and QR generation. You can still contact us to discuss your sign.</p></noscript>
 						<div class="config-actions">
 							<a class="button button-primary" href="/#contact">Ask about slate signage <span>↗</span></a>
 							<p class="config-note">Preview and inquiry only—no order or payment is submitted here.</p>
@@ -147,6 +165,7 @@ templ VendingSignagePage(data SignagePageData) {
 					</div>
 				</section>
 			</main>
+			<script src="/static/vendor/qrcode-generator-1.4.4.js"></script>
 			@PageFooter()
 		</body>
 	</html>
