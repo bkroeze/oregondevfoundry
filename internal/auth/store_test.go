@@ -3,6 +3,7 @@ package auth
 import (
 	"database/sql"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 )
@@ -345,12 +346,14 @@ func TestUserValidationRejectsWeakCredentialsAndUnknownRoles(t *testing.T) {
 	}
 }
 
-func TestOpenMigratesExistingUsersWithVersions(t *testing.T) {
+func legacyUserDatabase(t *testing.T) string {
+	t.Helper()
 	database := t.TempDir() + "/legacy.db"
 	db, err := sql.Open("sqlite", database)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer db.Close()
 	_, err = db.Exec(`
 CREATE TABLE users (
     id INTEGER PRIMARY KEY,
@@ -368,30 +371,50 @@ INSERT INTO users (id, username, display_name, role, created_at, updated_at) VAL
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
+	return database
+}
 
+func TestOpenMigratesExistingUsersWithVersions(t *testing.T) {
+	database := legacyUserDatabase(t)
+	const openers = 4
+	type result struct {
+		store *Store
+		err   error
+	}
+	var ready sync.WaitGroup
+	ready.Add(openers)
 	start := make(chan struct{})
-	results := make(chan error, 2)
-	for range 2 {
+	results := make(chan result, openers)
+	for range openers {
 		go func() {
+			ready.Done()
 			<-start
 			store, err := Open(database)
-			if err == nil {
-				err = store.Close()
-			}
-			results <- err
+			results <- result{store, err}
 		}()
 	}
+	ready.Wait()
 	close(start)
-	for range 2 {
-		if err := <-results; err != nil {
-			t.Fatalf("concurrent migration: %v", err)
+	for range openers {
+		outcome := <-results
+		if outcome.err != nil {
+			t.Errorf("concurrent migration: %v", outcome.err)
+			continue
+		}
+		t.Cleanup(func() { _ = outcome.store.Close() })
+		users, err := outcome.store.ListUsers(t.Context())
+		if err != nil {
+			t.Errorf("read from migrated store: %v", err)
+			continue
+		}
+		if len(users) != 2 || users[0].ID != 1 || users[0].Version != 1 || users[0].Email != "legacy.person@example.com" || users[1].ID != 2 || users[1].Version != 1 || users[1].Email != "" {
+			t.Errorf("unexpected migrated users: %#v", users)
 		}
 	}
+}
 
-	store, err := Open(database)
+func TestMigratedLegacyUsersRetainAccountBehavior(t *testing.T) {
+	store, err := Open(legacyUserDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -445,5 +468,43 @@ INSERT INTO users (id, username, display_name, role, created_at, updated_at) VAL
 	}
 	if _, err := store.Authenticate(t.Context(), legacy.Username, []byte(storeTestPassword)); err != nil {
 		t.Fatalf("authenticate migrated user: %v", err)
+	}
+}
+
+func TestFailedAuthMigrationRollsBackSchema(t *testing.T) {
+	database := legacyUserDatabase(t)
+	db, err := sql.Open("sqlite", database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`
+ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT '';
+UPDATE users SET email = 'duplicate@example.com';
+`); err != nil {
+		t.Fatal(err)
+	}
+	if store, err := Open(database); err == nil {
+		store.Close()
+		t.Fatal("migration accepted duplicate emails")
+	}
+	var versionColumns int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('users') WHERE name = 'version'`).Scan(&versionColumns); err != nil {
+		t.Fatal(err)
+	}
+	if versionColumns != 0 {
+		t.Fatal("failed migration left the version column behind")
+	}
+	if _, err := db.Exec(`UPDATE users SET email = '' WHERE id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(database)
+	if err != nil {
+		t.Fatalf("open after resolving duplicate email: %v", err)
+	}
+	defer store.Close()
+	user, err := store.UserByID(t.Context(), 2)
+	if err != nil || user.Version != 1 || user.Email != "" {
+		t.Fatalf("user after retry = %#v, error = %v", user, err)
 	}
 }
