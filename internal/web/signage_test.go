@@ -97,6 +97,28 @@ func TestSignageURLInputAcceptsUntruncatedPaste(t *testing.T) {
 	}
 }
 
+// The engraving-layout change needs a fresh preview script without breaking cached pages.
+func TestSignagePreviewServesNewAndPreviousScripts(t *testing.T) {
+	users := testStore(t)
+	catalog, err := commerce.New(users.DB())
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandlerWithCommerce(config.Config{ServicesEnabled: true}, &fakeSender{}, fakeVerifier{}, users, catalog, nil, nil)
+	page := httptest.NewRecorder()
+	handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/shop/vending-signage", nil))
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), `src="/static/signage-v2.js"`) {
+		t.Fatalf("preview did not load the new script: status %d", page.Code)
+	}
+	for _, asset := range []string{"/static/signage-v2.js", "/static/signage-v1.js"} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, asset, nil))
+		if response.Code != http.StatusOK || response.Body.Len() == 0 {
+			t.Fatalf("%s: status %d, %d bytes", asset, response.Code, response.Body.Len())
+		}
+	}
+}
+
 func TestVendingSignagePageUsesExistingMasterSKU(t *testing.T) {
 	users := testStore(t)
 	catalog, err := commerce.New(users.DB())

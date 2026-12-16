@@ -86,7 +86,7 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 		mux.Handle("GET /assets/testimonials/", cache(http.FileServer(http.FS(static))))
 	}
 	if cfg.ServicesEnabled {
-		for _, asset := range []string{"/static/signage-v1.js", "/static/signage-v1.css"} {
+		for _, asset := range []string{"/static/signage-v1.js", "/static/signage-v2.js", "/static/signage-v1.css"} {
 			mux.Handle("GET "+asset, cache(http.StripPrefix("/static/", http.FileServer(http.FS(static)))))
 		}
 		for _, prefix := range []string{"/static/vendor/", "/static/fonts/rye/", "/static/images/signage/"} {
