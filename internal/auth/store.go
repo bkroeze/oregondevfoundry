@@ -15,7 +15,8 @@ import (
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
 )
 
 const (
@@ -35,6 +36,7 @@ const (
 	passwordCost          = 12
 	dummyPasswordHash     = "$2a$12$3V5Y7fMrWZ9rrJzY.5HfSe6Wf6x0PptuYLM2lGXB7k4f7w2bxAxeW"
 	sessionLifetime       = 24 * time.Hour
+	databaseBusyTimeout   = 5 * time.Second
 )
 
 var (
@@ -150,8 +152,59 @@ func (s *Store) Close() error { return s.db.Close() }
 func (s *Store) DB() *sql.DB { return s.db }
 
 func (s *Store) migrate(ctx context.Context) error {
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("connect for auth migration: %w", err)
+	}
+	defer conn.Close()
+
+	if err := enableWAL(ctx, conn); err != nil {
+		return fmt.Errorf("enable WAL for auth migration: %w", err)
+	}
+	// Take the write lock before reading the schema so another opener cannot
+	// add a column between our inspection and ALTER TABLE.
+	if _, err := conn.ExecContext(ctx, `BEGIN IMMEDIATE`); err != nil {
+		return fmt.Errorf("begin auth migration: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_, _ = conn.ExecContext(context.WithoutCancel(ctx), `ROLLBACK`)
+		}
+	}()
+	if err := migrateAuthSchema(ctx, conn); err != nil {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, `COMMIT`); err != nil {
+		return fmt.Errorf("commit auth migration: %w", err)
+	}
+	committed = true
+	return nil
+}
+
+func enableWAL(ctx context.Context, conn *sql.Conn) error {
+	// Switching from a rollback journal to WAL can return BUSY without running
+	// SQLite's busy handler. Retry that transition outside the transaction.
+	ctx, cancel := context.WithTimeout(ctx, databaseBusyTimeout)
+	defer cancel()
+	retry := time.NewTicker(10 * time.Millisecond)
+	defer retry.Stop()
+	for {
+		_, err := conn.ExecContext(ctx, `PRAGMA journal_mode = WAL`)
+		var sqliteErr *sqlite.Error
+		if !errors.As(err, &sqliteErr) || sqliteErr.Code()&0xff != sqlite3.SQLITE_BUSY {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%w: %w", ctx.Err(), err)
+		case <-retry.C:
+		}
+	}
+}
+
+func migrateAuthSchema(ctx context.Context, conn *sql.Conn) error {
 	const schema = `
-PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     username TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -181,19 +234,19 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_at ON sessions(expires_at);
 `
-	if _, err := s.db.ExecContext(ctx, schema); err != nil {
+	if _, err := conn.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("migrate database: %w", err)
 	}
-	if err := s.ensureUserColumn(ctx, "version", "INTEGER NOT NULL DEFAULT 1"); err != nil {
+	if err := ensureUserColumn(ctx, conn, "version", "INTEGER NOT NULL DEFAULT 1"); err != nil {
 		return err
 	}
-	if err := s.ensureUserColumn(ctx, "email", "TEXT NOT NULL DEFAULT ''"); err != nil {
+	if err := ensureUserColumn(ctx, conn, "email", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
-	if err := s.backfillUserEmails(ctx); err != nil {
+	if err := backfillUserEmails(ctx, conn); err != nil {
 		return err
 	}
-	if _, err := s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email COLLATE NOCASE) WHERE email <> ''`); err != nil {
+	if _, err := conn.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email COLLATE NOCASE) WHERE email <> ''`); err != nil {
 		return fmt.Errorf("create users email index: %w", err)
 	}
 	return nil
@@ -204,30 +257,22 @@ func connectionDSN(path string) string {
 	if strings.Contains(path, "?") {
 		separator = "&"
 	}
-	return path + separator + "_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"
+	return fmt.Sprintf("%s%s_pragma=busy_timeout(%d)&_pragma=foreign_keys(1)", path, separator, databaseBusyTimeout.Milliseconds())
 }
 
-func (s *Store) ensureUserColumn(ctx context.Context, name, definition string) error {
-	found, err := s.userColumnExists(ctx, name)
-	if err != nil {
+func ensureUserColumn(ctx context.Context, conn *sql.Conn, name, definition string) error {
+	found, err := userColumnExists(ctx, conn, name)
+	if err != nil || found {
 		return err
 	}
-	if found {
-		return nil
-	}
-	if _, err := s.db.ExecContext(ctx, `ALTER TABLE users ADD COLUMN `+name+` `+definition); err != nil {
-		// Another process may have completed the same migration after our inspection.
-		found, inspectErr := s.userColumnExists(ctx, name)
-		if inspectErr == nil && found {
-			return nil
-		}
+	if _, err := conn.ExecContext(ctx, `ALTER TABLE users ADD COLUMN `+name+` `+definition); err != nil {
 		return fmt.Errorf("add users %s: %w", name, err)
 	}
 	return nil
 }
 
-func (s *Store) userColumnExists(ctx context.Context, target string) (bool, error) {
-	rows, err := s.db.QueryContext(ctx, `PRAGMA table_info(users)`)
+func userColumnExists(ctx context.Context, conn *sql.Conn, target string) (bool, error) {
+	rows, err := conn.QueryContext(ctx, `PRAGMA table_info(users)`)
 	if err != nil {
 		return false, fmt.Errorf("inspect users schema: %w", err)
 	}
@@ -254,8 +299,8 @@ func (s *Store) userColumnExists(ctx context.Context, target string) (bool, erro
 	return found, nil
 }
 
-func (s *Store) backfillUserEmails(ctx context.Context) error {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, username FROM users WHERE email = ''`)
+func backfillUserEmails(ctx context.Context, conn *sql.Conn) error {
+	rows, err := conn.QueryContext(ctx, `SELECT id, username FROM users WHERE email = ''`)
 	if err != nil {
 		return fmt.Errorf("load users for email backfill: %w", err)
 	}
@@ -283,21 +328,10 @@ func (s *Store) backfillUserEmails(ctx context.Context) error {
 	if err := rows.Close(); err != nil {
 		return fmt.Errorf("close user email backfill rows: %w", err)
 	}
-	if len(candidates) == 0 {
-		return nil
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin user email backfill: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
 	for _, candidate := range candidates {
-		if _, err := tx.ExecContext(ctx, `UPDATE users SET email = ? WHERE id = ? AND email = ''`, candidate.email, candidate.id); err != nil {
+		if _, err := conn.ExecContext(ctx, `UPDATE users SET email = ? WHERE id = ? AND email = ''`, candidate.email, candidate.id); err != nil {
 			return fmt.Errorf("backfill user email: %w", err)
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit user email backfill: %w", err)
 	}
 	return nil
 }
