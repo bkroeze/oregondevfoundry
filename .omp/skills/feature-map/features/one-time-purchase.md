@@ -43,3 +43,5 @@ Visitors can select an active one-time product, maintain a cookie-backed cart, s
 - Inventory reservation occurs before payment, so failure cleanup is part of correctness.
 - `internal/web/referrals.go` captures attribution before the purchase handlers run.
 - Account invitation completion is a separate user flow even though invitation creation is a fulfillment effect.
+
+Slate signage is inquiry-only: generic product links redirect to the preview or contact, and cart and subscription checkout reject signage even when stocked.

@@ -99,6 +99,18 @@ func (s *Store) ProductByID(ctx context.Context, id int64) (Product, error) {
 	return s.product(ctx, `SELECT `+productColumns+` FROM commerce_products WHERE id=?`, id)
 }
 
+func (s *Store) ProductIdentityByID(ctx context.Context, id int64) (Product, error) {
+	var product Product
+	err := s.db.QueryRowContext(ctx, `SELECT id, slug, master_sku FROM commerce_products WHERE id=?`, id).Scan(&product.ID, &product.Slug, &product.MasterSKU)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Product{}, ErrNotFound
+	}
+	if err != nil {
+		return Product{}, fmt.Errorf("load product identity: %w", err)
+	}
+	return product, nil
+}
+
 func (s *Store) ProductBySlug(ctx context.Context, slug string) (Product, error) {
 	slug = strings.TrimSpace(slug)
 	if slug == "" {

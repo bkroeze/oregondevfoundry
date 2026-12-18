@@ -28,7 +28,7 @@ type SKUView struct {
 	ID                string
 	SKU               string
 	Name              string
-	Description       string
+	OptionsJSON       string
 	Kind              string
 	Price             Money
 	PriceCents        int64
@@ -2973,20 +2973,20 @@ func AdminProductPage(data AdminProductData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 283, "\"></label> <label class=\"admin-form-wide\">Option data (JSON) <span>(optional)</span><input name=\"options_json\" maxlength=\"2000\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 283, "\"></label> <label class=\"admin-form-wide\">Option data (JSON) <span>(optional)</span><textarea name=\"options_json\" rows=\"6\" maxlength=\"2000\" spellcheck=\"false\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var133 string
-				templ_7745c5c3_Var133, templ_7745c5c3_Err = templ.JoinStringErrs(sku.Description)
+				templ_7745c5c3_Var133, templ_7745c5c3_Err = templ.JoinStringErrs(sku.OptionsJSON)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/commerce.templ`, Line: 921, Col: 153}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/commerce.templ`, Line: 921, Col: 178}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var133))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 284, "\"></label></div><div class=\"admin-check-row\"><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"inventory_tracked\" value=\"true\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 284, "</textarea></label></div><div class=\"admin-check-row\"><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"inventory_tracked\" value=\"true\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3076,7 +3076,7 @@ func AdminProductPage(data AdminProductData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 294, "\"><h3>Add SKU</h3><div class=\"admin-form-grid admin-form-grid-dense\"><label>Name<input name=\"name\" maxlength=\"160\" required></label><label>SKU<input name=\"sku\" maxlength=\"80\" required></label> <label>Kind<select name=\"kind\" required><option value=\"primary\">Primary</option><option value=\"addon\">Add-on</option></select></label> <label>Price in cents<input name=\"price_cents\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" required></label> <label>Stripe price ID <span>(optional)</span><input name=\"stripe_price_id\" maxlength=\"120\"></label> <label>Inventory quantity <span>(optional)</span><input name=\"inventory_quantity\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\"></label> <label class=\"admin-form-wide\">Option data (JSON) <span>(optional)</span><input name=\"options_json\" maxlength=\"2000\"></label></div><div class=\"admin-check-row\"><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"inventory_tracked\" value=\"true\"><span>Track inventory</span></label><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"active\" value=\"true\" checked><span>Active</span></label></div><button class=\"commerce-text-button\" type=\"submit\">Add SKU</button></form></section><section class=\"admin-commerce-section\" aria-labelledby=\"shipping-fields-title\"><div class=\"admin-section-heading\"><div><h2 id=\"shipping-fields-title\">Fixed shipping prices</h2><p>These options belong to this product. Leave the list empty when shipping does not apply.</p></div></div><div class=\"admin-record-list\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 294, "\"><h3>Add SKU</h3><div class=\"admin-form-grid admin-form-grid-dense\"><label>Name<input name=\"name\" maxlength=\"160\" required></label><label>SKU<input name=\"sku\" maxlength=\"80\" required></label> <label>Kind<select name=\"kind\" required><option value=\"primary\">Primary</option><option value=\"addon\">Add-on</option></select></label> <label>Price in cents<input name=\"price_cents\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" required></label> <label>Stripe price ID <span>(optional)</span><input name=\"stripe_price_id\" maxlength=\"120\"></label> <label>Inventory quantity <span>(optional)</span><input name=\"inventory_quantity\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\"></label> <label class=\"admin-form-wide\">Option data (JSON) <span>(optional)</span><textarea name=\"options_json\" rows=\"6\" maxlength=\"2000\" spellcheck=\"false\"></textarea></label></div><div class=\"admin-check-row\"><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"inventory_tracked\" value=\"true\"><span>Track inventory</span></label><label class=\"commerce-check-label\"><input type=\"checkbox\" name=\"active\" value=\"true\" checked><span>Active</span></label></div><button class=\"commerce-text-button\" type=\"submit\">Add SKU</button></form></section><section class=\"admin-commerce-section\" aria-labelledby=\"shipping-fields-title\"><div class=\"admin-section-heading\"><div><h2 id=\"shipping-fields-title\">Fixed shipping prices</h2><p>These options belong to this product. Leave the list empty when shipping does not apply.</p></div></div><div class=\"admin-record-list\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

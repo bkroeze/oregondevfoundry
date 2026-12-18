@@ -45,7 +45,7 @@ func ServicesPage(account AccountView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<main id=\"main\" class=\"services-main\"><section class=\"services-hero section-pad\"><div class=\"section-heading\"><p class=\"kicker\">The catalog / Services</p><h1>Useful services, built to be used.</h1><p>We turn recurring, practical problems into durable service offerings—starting with the people who sell face to face.</p></div><div class=\"services-grid\"><article class=\"service-card service-card-featured\"><span class=\"plate\">Artists, makers &amp; growers · Market vendors</span><h3>Custom QR code signage</h3><p>Slate tabletop displays for your shop, menu, or payment destination, with an optional wooden stand. Explore the available sizes and saved product photos, then contact us to discuss your sign.</p><ul class=\"market-list\"><li>Farmers markets</li><li>Art &amp; craft fairs</li><li>Pop-up shops</li><li>Nursery &amp; grower tables</li><li>Food &amp; drink vendors</li></ul><a class=\"button button-primary\" href=\"/shop/vending-signage\">Configure vending signage <span>↗</span></a></article><article class=\"service-card service-card-soon\"><span class=\"plate plate-dark\">In the works</span><h3>More vendor tools</h3><p>Inventory sheets, market-day checklists, and simple storefronts—shaped by what real vendors keep asking us for.</p><a class=\"status\" href=\"/#contact\">Tell us what you need <span>↗</span></a></article></div></section></main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<main id=\"main\" class=\"services-main\"><section class=\"services-hero section-pad\"><div class=\"section-heading\"><p class=\"kicker\">The catalog / Services</p><h1>Useful services, built to be used.</h1><p>We turn recurring, practical problems into durable service offerings—starting with the people who sell face to face.</p></div><div class=\"services-grid\"><article class=\"service-card service-card-featured\"><span class=\"plate\">Artists, makers &amp; growers · Market vendors</span><h3>Custom QR code signage</h3><p>Slate tabletop displays for your shop, menu, or payment destination, with an optional wooden stand. Create a live title, QR code, and logo preview, then contact us to discuss your sign.</p><ul class=\"market-list\"><li>Farmers markets</li><li>Art &amp; craft fairs</li><li>Pop-up shops</li><li>Nursery &amp; grower tables</li><li>Food &amp; drink vendors</li></ul><a class=\"button button-primary\" href=\"/shop/vending-signage\">Configure vending signage <span>↗</span></a></article><article class=\"service-card service-card-soon\"><span class=\"plate plate-dark\">In the works</span><h3>More vendor tools</h3><p>Inventory sheets, market-day checklists, and simple storefronts—shaped by what real vendors keep asking us for.</p><a class=\"status\" href=\"/#contact\">Tell us what you need <span>↗</span></a></article></div></section></main>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -68,6 +68,7 @@ type SignageOption struct {
 	Selected      bool
 	ImageURL      string
 	StandImageURL string
+	ConfigJSON    string
 }
 
 type SignagePageData struct {
@@ -105,7 +106,7 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = PageHead("Slate vending signage").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = PageHeadWithStyle("Slate vending signage", "/static/signage-v1.css").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -117,14 +118,14 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<main id=\"main\" class=\"product-main\" data-signage><section class=\"product-hero section-pad\"><div class=\"product-layout\"><div class=\"product-copy\"><p class=\"kicker\">Market vendors / Signage</p><h1>Slate signage.<br>Made for your table.</h1><p class=\"product-intro\">Explore a slate display for your shop, menu, or payment destination, with an optional wooden stand.</p><p>This is a preview and inquiry tool, not a checkout. Contact us to discuss your sign and confirm the details.</p></div><div class=\"product-preview signage-preview\"><img data-signage-image alt=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<main id=\"main\" class=\"product-main signage-main\" data-signage-v1><section class=\"product-hero section-pad\"><div class=\"product-copy\"><p class=\"kicker\">Market vendors / Signage</p><h1>Slate signage.<br>Made for your table.</h1><p class=\"product-intro\">Make a live preview for your shop, menu, or payment destination. Choose a size, add your title and logo, and generate a QR code.</p><p>Preview and inquiry only—not a checkout or production proof. Nothing you enter or upload is saved or sent.</p></div></section><section class=\"signage-workspace section-pad\" aria-label=\"Signage configurator\"><aside class=\"signage-preview\" aria-label=\"Live signage preview\"><div class=\"signage-canvas-frame\"><canvas data-signage-canvas width=\"1200\" height=\"1200\" role=\"img\" aria-label=\"Slate preview. Enter a title and destination URL to personalize it.\">Your personalized slate preview requires a browser with canvas support.</canvas></div><p class=\"signage-caption\" data-signage-status role=\"status\" aria-live=\"polite\">Live preview loading. Plain slate is an approximation, not a photograph.</p></aside><div class=\"product-config signage-controls\"><div class=\"section-heading\"><p class=\"kicker\">Explore your sign</p><h2>Make it yours.</h2></div><details class=\"signage-reference signage-product-reference\" aria-live=\"polite\"><summary>Product photograph</summary> <img data-signage-image alt=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(data.ImageAlt)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 83, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 97, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -148,7 +149,7 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(data.ImageURL)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 86, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 100, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -169,7 +170,7 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">No saved photograph is available for this configuration yet.</p><p class=\"signage-caption\">Saved product photos only. Your title and destination do not change the photograph; no QR code is generated here.</p><p class=\"signage-caption\" data-signage-status role=\"status\" aria-live=\"polite\"></p></div></div></section><section class=\"product-config-section section-pad\"><div class=\"section-heading\"><p class=\"kicker\">Explore your sign</p><h2>Choose the options.</h2><p>Unavailable sizes remain visible so you can see the range. Only currently enabled options can be selected.</p></div><div class=\"product-config\"><fieldset class=\"option-group\"><legend>Slate size</legend><div class=\"option-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">No saved photograph is available for this configuration yet.</p><p class=\"signage-help\">This exact size/stand catalog photo is separate from your personalized preview.</p></details><fieldset class=\"option-group\"><legend>Slate size</legend><div class=\"option-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -181,7 +182,7 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(option.ID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 107, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 111, Col: 67}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -210,110 +211,123 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(option.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 107, Col: 169}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 111, Col: 169}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" data-image=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" data-config=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
-			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(option.ImageURL)
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(option.ConfigJSON)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 107, Col: 200}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 111, Col: 203}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" data-stand-image=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" data-image=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(option.StandImageURL)
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(option.ImageURL)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 107, Col: 242}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 111, Col: 234}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\"> <span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" data-stand-image=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(option.Name)
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(option.StandImageURL)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 109, Col: 24}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 111, Col: 276}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\"> <span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var10 string
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(option.Name)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 113, Col: 24}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if !option.Active {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<small>— currently unavailable</small>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<small>— currently unavailable</small>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</span></label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span></label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if !data.Available {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<p>No slate sizes are currently available. Please contact us to discuss availability.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p>No slate sizes are currently available. Please contact us to discuss availability.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</fieldset><fieldset class=\"option-group\"><legend>Display accessory</legend><div class=\"option-grid\"><label><input type=\"checkbox\" name=\"signage-stand\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</fieldset><fieldset class=\"option-group\"><legend>Display accessory</legend><div class=\"option-grid\"><label><input type=\"checkbox\" name=\"signage-stand\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var10 string
-		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(data.StandID)
+		var templ_7745c5c3_Var11 string
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(data.StandID)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 125, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/services.templ`, Line: 129, Col: 73}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" data-signage-stand")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" data-signage-stand")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if !data.StandActive || !data.Available {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, " disabled")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, " disabled")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "> <span>Add wooden stand? ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "> <span>Add wooden stand? ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if !data.StandActive {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<small>— currently unavailable</small>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<small>— currently unavailable</small>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</span></label></div></fieldset><div class=\"signage-fields\"><label for=\"signage-title\">Title <span>(up to 20 characters)</span></label> <input id=\"signage-title\" name=\"signage-title\" type=\"text\" maxlength=\"20\" aria-describedby=\"signage-details-note\"> <label for=\"signage-destination\">Destination URL <span>(up to 200 characters)</span></label> <input id=\"signage-destination\" name=\"signage-destination\" type=\"url\" maxlength=\"200\" placeholder=\"https://example.com/shop\" aria-describedby=\"signage-details-note\"><p id=\"signage-details-note\">These details are for planning only: they are not saved or sent. Include your title, destination URL, size, and stand preference when you contact us. The saved photo is not a personalized proof.</p></div><noscript><p>JavaScript is needed to switch saved photographs when you change options. The initial photograph, if available, shows the default size without a stand.</p></noscript><div class=\"config-actions\"><a class=\"button button-primary\" href=\"/#contact\">Ask about slate signage <span>↗</span></a><p class=\"config-note\">Preview and inquiry only—no order or payment is submitted here.</p></div></div></section></main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</span></label></div><p class=\"signage-help\">A stand appears in the live preview only when a matching blank background is available.</p></fieldset><div class=\"signage-fields\"><label for=\"signage-title\">Title <span>(up to 20 characters)</span></label> <input id=\"signage-title\" name=\"signage-title\" type=\"text\" maxlength=\"20\" placeholder=\"Your market name\" aria-describedby=\"signage-details-note\"> <label for=\"signage-font\">Title font</label> <select id=\"signage-font\" name=\"signage-font\"><option value=\"rye\">Rye — western lettering</option> <option value=\"arial\">Arial — simple sans serif</option> <option value=\"georgia\">Georgia — classic serif</option></select> <label for=\"signage-destination\">Destination URL <span>(up to 200 characters after encoding)</span></label> <input id=\"signage-destination\" name=\"signage-destination\" type=\"url\" placeholder=\"https://example.com/shop\" aria-describedby=\"signage-url-status signage-details-note\" autocomplete=\"off\" spellcheck=\"false\"><p id=\"signage-url-status\" role=\"status\" aria-live=\"polite\">Enter a complete https:// or http:// URL to generate your QR code.</p><label for=\"signage-logo\">Logo <span>(optional, stays in this browser)</span></label> <input id=\"signage-logo\" name=\"signage-logo\" type=\"file\" accept=\"image/png,image/jpeg,image/webp\" aria-describedby=\"signage-logo-help signage-logo-status\"><p id=\"signage-logo-help\">PNG, JPEG, or WebP; up to 5 MiB and 16 megapixels. Transparent artwork works best. Dark details become light-gray engraving; white backgrounds disappear.</p><button class=\"signage-clear\" type=\"button\" data-signage-clear disabled>Clear logo</button><p id=\"signage-logo-status\" role=\"status\" aria-live=\"polite\">No logo selected. Your file is never uploaded.</p><p id=\"signage-details-note\">Your preview disappears when you leave or reload. To request a proof, include the destination URL, title, font, size, and stand preference in your message. If you want a logo, mention it and we will arrange a private way to share it; your logo is not sent by this page.</p><p>We will confirm availability, a proof, the total, and delivery details before requesting payment by invoice. The initial paid pilot is a 4×4 slate without a stand; other options are inquiry only. Final engraving and scan quality must be confirmed before production.</p></div><noscript><p>JavaScript is required for the live preview, local logo processing, and QR generation. You can still contact us to discuss your sign.</p></noscript><div class=\"config-actions\"><a class=\"button button-primary\" href=\"/#contact\">Ask about slate signage <span>↗</span></a><p class=\"config-note\">Preview and inquiry only—no order or payment is submitted here.</p></div></div></section></main><script src=\"/static/vendor/qrcode-generator-1.4.4.js\"></script><script src=\"/static/signage-v2.js\"></script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -321,7 +335,7 @@ func VendingSignagePage(data SignagePageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

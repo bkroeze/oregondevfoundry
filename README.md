@@ -90,11 +90,49 @@ The fixture command creates or updates the product by slug or master SKU, then c
 
 Visit `/admin` → **Catalog images & availability** (administrator login required), or open `/admin/catalog`. This page manages product and primary/add-on availability across the entire catalog without changing their other fields. Full product editing remains under `/admin/products`.
 
+SKU and add-on **Option data (JSON)** editors display the stored JSON verbatim in multiline textareas, not the public-facing option summary.
+
 Import a JPEG or PNG into a product default, primary SKU, or primary-plus-add-on image slot. Uploads are limited to 8 MiB and 20 million pixels, resized proportionally to a maximum 1200-pixel edge without upscaling, and re-encoded without original metadata. Files receive content-hash names in `MEDIA_DIR` and are served under `/media/products/`. Reimporting a slot replaces its association; previous immutable files remain on disk. Back up both the SQLite database and media directory.
 
 With `SERVICES_ENABLED=true`, startup initializes the `vending-signage` catalog once: 4x4 Slate — Tabletop display and the wooden stand enabled; 12x8, 8x4, and 9x6 Slate disabled. Later admin changes are preserved. An existing product with that slug or the canonical `SLATE-SIGNAGE` master SKU is left untouched and served at `/shop/vending-signage`, so configure its variants manually if it predates this setup.
 
-`/shop/vending-signage` remains a preview/inquiry page, not checkout. Size and stand choices show the exact saved image for that combination; upload each combination separately. Missing images are clearly identified rather than simulated. The title is limited to 20 characters and destination URL to 200; these planning fields are not saved or sent and do not generate a QR code. Seeded variants have zero inventory to prevent accidental unpriced purchases; preview selection uses enabled status independently of inventory.
+`/shop/vending-signage` remains a preview/inquiry page, not checkout. Its live preview generates a QR code from an HTTP(S) destination, fits a title (20 characters), and renders an optional local logo in light gray. Fonts are self-hosted Rye, Arial, and Georgia. URLs are limited to 200 characters after URL encoding; invalid destinations remove the QR. Logos accept PNG/JPEG/WebP up to 5 MiB, 16 megapixels, and 8192 pixels per side. Dark logo details become light engraving, transparency is preserved, and white backgrounds disappear. The title and logo sit above the QR, whose four-module quiet zone is left unmarked. The preview shows light engraving on dark slate, so it is not a reliable scanning test. Nothing is uploaded, saved, or submitted; leaving or reloading clears the design. Scan quality and final engraving require production confirmation.
+
+The preview stays pinned while the controls scroll, including a compact preview on mobile. Saved catalog photos remain separate reference images for the exact size/stand combination. Seeded variants have zero inventory to prevent accidental unpriced purchases; preview selection uses enabled status independently of inventory. Generic product blocks, cart additions and new checkout attempts reject the signage product even if its inventory is changed. The [slate invoice pilot runbook](docs/slate-invoice-pilot.md) describes the private proof and payment handoff and the checks required before accepting payment.
+
+#### Blank slate backgrounds and placement
+
+Add blank photos to `internal/web/static/images/signage/`; these are embedded assets, so rebuild and redeploy after adding them. Use front-on images without lettering or QR artwork. WebP is recommended; PNG and JPEG also work. Suggested canvases and filenames:
+
+| Size | Canvas pixels | Filename |
+| --- | --- | --- |
+| 4x4 | 1200 × 1200 | `slate-4x4-blank.webp` |
+| 12x8 | 1200 × 800 | `slate-12x8-blank.webp` |
+| 8x4 | 1200 × 600 | `slate-8x4-blank.webp` |
+| 9x6 | 1200 × 800 | `slate-9x6-blank.webp` |
+
+Optional stand versions use `slate-4x4-stand-blank.webp` (and the same pattern for other sizes). Keep the slate face in the same position and use the same canvas dimensions in both versions, because they share an artwork rectangle. Leave enough space for the stand outside that rectangle. These sizes describe the image canvas, not manufacturing dimensions.
+
+In each primary variant's **Options JSON** under `/admin/products`, retain `size` and add optional `preview` settings:
+
+```json
+{
+  "size": "4x4",
+  "preview": {
+    "width": 1200,
+    "height": 1200,
+    "background": "/static/images/signage/slate-4x4-blank.webp",
+    "stand_background": "/static/images/signage/slate-4x4-stand-blank.webp",
+    "artwork": {"x": 0.1, "y": 0.1, "width": 0.8, "height": 0.8}
+  }
+}
+```
+
+Only the paths and placement metadata live in JSON; image files do not need database imports. Omit paths until files exist. Without a usable blank image the preview is explicitly labeled a plain slate approximation; a selected stand is not pictured unless its blank image exists. Catalog reference photos are never used as blank backgrounds.
+
+`width` and `height` must both be integers from 100 through 2400; otherwise both use the size defaults in the table. Unknown sizes default to 1200 × 1200. Artwork coordinates are fractions of the entire image, measured from its top-left: nonnegative `x`/`y`, positive `width`/`height`, and the rectangle must fit within 1 × 1. Invalid rectangles fall back to the centered 80% area shown above. Adjust this rectangle to the flat engravable face, avoiding edges, holes, and stands.
+
+The page resolves the product by `vending-signage` slug, so production SKU codes may differ. Size/layout comes from variant JSON rather than SKU codes. An add-on can identify itself independently of its SKU with `{"role":"stand"}`; existing `SLATE-STAND` and `wooden-stand` conventions remain supported.
 
 ### User CRUD
 
@@ -150,12 +188,12 @@ just check      # generation consistency, format, tests, vet, and build
 | `GET /media/products/{filename}` | Serve normalized, immutable imported product images. |
 | `GET, POST /admin/users...` | Admin-only user CRUD, account details, and order/subscription history; admin password changes remain CLI-only. |
 | `GET, POST /admin/products...` | Admin-only product, SKU, inventory, pricing, and fixed-shipping management. |
-| `GET /shop/{slug}` | Render any active database-backed product. |
-| `GET /shop/blocks/{key}` | Render a reusable purchase block by product slug, master SKU, or variation SKU. |
+| `GET /shop/{slug}` | Render an active product; signage redirects to preview or contact. |
+| `GET /shop/blocks/{key}` | Render a purchase block by slug or SKU; signage redirects to preview or contact. |
 | `GET /cart` | Review the one-time product cart. |
 | `POST /cart/items...` | Add, update, or remove one-time cart items. |
 | `POST /checkout` | Snapshot a cart and create one-time Embedded Checkout. |
-| `POST /subscriptions/checkout` | Create a separate monthly Embedded Checkout session. |
+| `POST /subscriptions/checkout` | Create a monthly Embedded Checkout session, excluding inquiry-only signage. |
 | `GET /checkout/return` | Verify Stripe session state and render confirmation. |
 | `POST /stripe/webhook` | Verify Stripe signatures and idempotently fulfill paid sessions. |
 | `GET, POST /account/invite` | Activate an account requested during purchase. |
