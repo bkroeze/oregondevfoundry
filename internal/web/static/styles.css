@@ -1216,3 +1216,6 @@ footer p { margin: 0; }
 .portfolio-lead { margin: 3rem 0 0; max-width: 900px; }
 .portfolio-lead img { display: block; width: 100%; height: auto; }
 .portfolio-lead figcaption { margin-top: .75rem; }
+.portfolio-still { scroll-margin-top: 6rem; }
+.portfolio-video img { display: block; width: 100%; height: auto; }
+.portfolio-video [hidden] { display: none; }

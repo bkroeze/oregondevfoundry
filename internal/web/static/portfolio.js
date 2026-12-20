@@ -1,12 +1,23 @@
-(() => {
-  const button = document.querySelector('[data-video-play]');
-  const video = document.querySelector('[data-portfolio-video]');
-  if (!button || !video) return;
+for (const player of document.querySelectorAll('[data-portfolio-player]')) {
+  const button = player.querySelector('[data-video-play]');
+  const video = player.querySelector('[data-portfolio-video]');
+  const poster = player.querySelector('[data-video-poster]');
+  const status = player.querySelector('[data-video-status]');
+  const playbackFailed = () => {
+    video.hidden = true;
+    poster.hidden = false;
+    button.hidden = false;
+    status.textContent = 'Playback is unavailable. The dated stills and transcript remain below.';
+    button.focus();
+  };
+  video.addEventListener('error', playbackFailed);
   button.hidden = false;
   button.addEventListener('click', () => {
     if (!video.src) video.src = button.dataset.videoSrc;
-    video.play().catch(() => {
-      document.querySelector('[data-video-status]').textContent = 'Playback is unavailable. The dated stills and transcript remain below.';
-    });
+    poster.hidden = true;
+    button.hidden = true;
+    video.hidden = false;
+    video.focus();
+    video.play().catch(playbackFailed);
   });
-})();
+}

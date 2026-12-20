@@ -7,8 +7,6 @@ type Story struct {
 	Kind                          StoryKind
 	Public                        bool
 	Sections                      []StorySection
-	Codex, Orrery, Meridian       []StoryStill
-	Video                         *StoryVideo
 	Quote                         *StoryQuote
 	Links                         []StoryLink
 }
@@ -20,10 +18,20 @@ const (
 	ClientEngagement StoryKind = "engagement"
 )
 
-type StorySection struct{ Question, Text string }
+type StorySection struct {
+	Question, Text string
+	Media          []StoryMedia
+}
+type StoryMedia struct {
+	ID, Heading string
+	Stills      []StoryStill
+	Video       *StoryVideo
+}
 type StoryStill struct {
-	ID, Label, URL, Alt, Caption string
-	Public                       bool
+	ID, Label, URL, Alt, Caption, Date string
+	Public                             bool
+	Lead                               bool
+	Width, Height                      int
 }
 type StoryVideo struct {
 	URL, Poster, Transcript string
@@ -46,13 +54,41 @@ func (q *StoryQuote) Complete() bool {
 func AvailableStills(stills []StoryStill) []StoryStill {
 	var available []StoryStill
 	for _, still := range stills {
-		if still.Public && still.URL != "" && still.Alt != "" && still.Caption != "" {
+		if still.Public && still.URL != "" && still.Alt != "" && still.Caption != "" && still.Width > 0 && still.Height > 0 {
 			available = append(available, still)
 		}
 	}
 	return available
 }
 
-func (v *StoryVideo) Available() bool {
-	return v != nil && v.Public && v.URL != "" && v.Poster != "" && v.Transcript != ""
+func (m StoryMedia) VideoReady() bool {
+	v := m.Video
+	if v == nil || !v.Public || v.URL == "" || v.Poster == "" || v.Transcript == "" {
+		return false
+	}
+	found := map[string]bool{}
+	for _, still := range AvailableStills(m.Stills) {
+		if still.Date != "" {
+			found[still.ID] = true
+		}
+	}
+	return found["start"] && found["middle"] && found["end"]
+}
+
+func (s Story) KindLabel() string {
+	if s.Kind == OwnedProduct {
+		return "Owned product"
+	}
+	return "Client engagement"
+}
+
+func (s Story) HasVideo() bool {
+	for _, section := range s.Sections {
+		for _, media := range section.Media {
+			if media.VideoReady() {
+				return true
+			}
+		}
+	}
+	return false
 }

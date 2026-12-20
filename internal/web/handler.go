@@ -36,14 +36,16 @@ const (
 var assets embed.FS
 
 type Handler struct {
-	config       config.Config
-	sender       contact.Sender
-	verifier     contact.Verifier
-	users        *auth.Store
-	commerce     *commerce.Store
-	payments     payment.Gateway
-	mailer       notifications.Mailer
-	loginLimiter *loginLimiter
+	config          config.Config
+	sender          contact.Sender
+	verifier        contact.Verifier
+	users           *auth.Store
+	commerce        *commerce.Store
+	payments        payment.Gateway
+	mailer          notifications.Mailer
+	loginLimiter    *loginLimiter
+	portfolio       *templates.Story
+	portfolioAssets fs.FS
 }
 
 func NewHandler(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store) http.Handler {
@@ -71,7 +73,7 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 			})
 		}
 	}
-	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4)}
+	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4), portfolio: circleThriceStory(cfg.PortfolioEnabled), portfolioAssets: assets}
 	static, _ := fs.Sub(assets, "static")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health)

@@ -1,5 +1,7 @@
 package templates
 
+import "fmt"
+
 templ StoryPage(story Story, account AccountView) {
 	<!DOCTYPE html>
 	<html lang="en">
@@ -18,35 +20,36 @@ templ StoryPage(story Story, account AccountView) {
 			@SiteHeader(account)
 			<main id="main" class="portfolio-main">
 				<section class="section-pad portfolio-intro">
-					<p class="kicker">Client engagement</p>
+					<p class="kicker">{ story.KindLabel() }</p>
 					<h1>{ story.Headline }</h1>
 					<p>{ story.Summary }</p>
 					<p><strong>Our role:</strong> { story.Role }</p>
-					for _, still := range AvailableStills(story.Codex) {
-						if still.ID == "month" {
-							<figure class="portfolio-lead"><img src={ templ.URL(still.URL) } alt={ still.Alt }/><figcaption>{ still.Caption }</figcaption></figure>
+					for _, section := range story.Sections {
+						for _, media := range section.Media {
+							for _, still := range AvailableStills(media.Stills) {
+								if still.Lead {
+									<figure class="portfolio-lead"><img src={ templ.URL(still.URL) } alt={ still.Alt } width={ fmt.Sprint(still.Width) } height={ fmt.Sprint(still.Height) }/><figcaption>{ still.Caption }</figcaption></figure>
+								}
+							}
 						}
 					}
 				</section>
-				for index, section := range story.Sections {
+				for _, section := range story.Sections {
 					<section class="section-pad portfolio-section">
 						<h2>{ section.Question }</h2>
 						<p>{ section.Text }</p>
-						if index == 1 {
-							@StillSequence("codex", "The Codex across five timeframes", story.Codex)
-						}
-						if index == 2 {
-							@StillSequence("orrery", "The Orrery controls", story.Orrery)
-							if story.Video.Available() {
-								<figure class="portfolio-video">
-									<video controls playsinline muted preload="none" poster={ story.Video.Poster } data-portfolio-video></video>
-									<button type="button" data-video-src={ story.Video.URL } data-video-play hidden>Play Meridian animation</button>
+						for _, media := range section.Media {
+							if media.VideoReady() {
+								<figure class="portfolio-video" data-portfolio-player>
+									<img src={ templ.URL(media.Video.Poster) } alt="Meridian animation poster" data-video-poster/>
+									<button type="button" data-video-src={ media.Video.URL } data-video-play hidden>Play Meridian animation</button>
+									<video controls playsinline muted preload="none" data-portfolio-video hidden></video>
 									<p data-video-status role="status"></p>
 									<figcaption>Meridian animation</figcaption>
-									<p>{ story.Video.Transcript }</p>
+									<p>{ media.Video.Transcript }</p>
 								</figure>
 							}
-							@StillSequence("meridian", "Meridian range", story.Meridian)
+							@StillSequence(media.ID, media.Heading, media.Stills)
 						}
 					</section>
 				}
@@ -76,7 +79,7 @@ templ StoryPage(story Story, account AccountView) {
 				</section>
 			</main>
 			@PageFooter()
-			if story.Video.Available() {
+			if story.HasVideo() {
 				<script src="/portfolio.js" defer></script>
 			}
 		</body>
@@ -89,8 +92,14 @@ templ StillSequence(prefix string, heading string, stills []StoryStill) {
 			<h3>{ heading }</h3>
 			for i, still := range AvailableStills(stills) {
 				<figure id={ prefix + "-" + still.ID } class="portfolio-still">
-					<img src={ templ.URL(still.URL) } alt={ still.Alt } loading="lazy"/>
-					<figcaption><strong>{ still.Label }</strong> — { still.Caption }</figcaption>
+					<img src={ templ.URL(still.URL) } alt={ still.Alt } width={ fmt.Sprint(still.Width) } height={ fmt.Sprint(still.Height) } loading="lazy"/>
+					<figcaption>
+						<strong>{ still.Label }</strong>
+						if still.Date != "" {
+							<time datetime={ still.Date }>{ still.Date }</time>
+						}
+						<span>— { still.Caption }</span>
+					</figcaption>
 					<nav aria-label={ still.Label + " still navigation" }>
 						if i > 0 {
 							<a href={ templ.SafeURL("#" + prefix + "-" + AvailableStills(stills)[i-1].ID) }>Previous</a>
