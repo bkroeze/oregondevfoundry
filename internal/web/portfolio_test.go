@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/bkroeze/oregon-dev-foundry/internal/commerce"
 	"github.com/bkroeze/oregon-dev-foundry/internal/config"
 	"github.com/bkroeze/oregon-dev-foundry/internal/templates"
 )
@@ -72,39 +73,43 @@ func portfolioFixture(t *testing.T) (*templates.Story, fs.FS) {
 	rangeMedia.Stills[2].Date = "2026-01-31"
 	rangeMedia.Video = &templates.StoryVideo{Public: true, URL: "/assets/work/circlethrice/range.mp4", Poster: "/assets/work/circlethrice/start.png", Transcript: "The range shows positions changing."}
 	story.Quote = &templates.StoryQuote{Approved: true, Paragraphs: [2]string{"Planning a day and planning a season are different questions.", "The Codex gives you five ways to look at the same calendar."}, Attribution: "Example attribution", Organization: "Example organization"}
-	image, err := assets.ReadFile("static/meridian-presale/assets/chart-equinox.png")
-	if err != nil {
-		t.Fatal(err)
-	}
-	movie, err := assets.ReadFile("static/meridian-presale/assets/demo-retro.mp4")
-	if err != nil {
-		t.Fatal(err)
-	}
 	files := fstest.MapFS{}
 	for _, name := range []string{"day", "week", "start", "middle", "end", "unreferenced"} {
-		files["static/assets/work/circlethrice/"+name+".png"] = &fstest.MapFile{Data: image}
+		files["static/assets/work/circlethrice/"+name+".png"] = &fstest.MapFile{Data: []byte("fixture image " + name)}
 	}
-	files["static/assets/work/circlethrice/range.mp4"] = &fstest.MapFile{Data: movie}
+	files["static/assets/work/circlethrice/range.mp4"] = &fstest.MapFile{Data: []byte("fixture video range")}
+
 	return story, files
 }
 
 // OREG-12: only approved assets are available while the story is public.
 func TestPortfolioAssetAllowlist(t *testing.T) {
 	story, files := portfolioFixture(t)
-	h := Handler{config: config.Config{PortfolioEnabled: true}, portfolio: story, portfolioAssets: files}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /assets/work/{slug}/{filename}", h.workAsset)
+	users := testStore(t)
+	store, err := commerce.New(users.DB())
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := func(enabled bool) http.Handler {
+		return newHandlerWithPortfolio(config.Config{PortfolioEnabled: enabled}, &fakeSender{}, fakeVerifier{}, users, store, nil, nil, story, files)
+	}
+	active := handler(true)
 	request := func(path string) *httptest.ResponseRecorder {
 		t.Helper()
 		out := httptest.NewRecorder()
-		mux.ServeHTTP(out, httptest.NewRequest(http.MethodGet, path, nil))
+		active.ServeHTTP(out, httptest.NewRequest(http.MethodGet, path, nil))
 		return out
 	}
-	for _, path := range []string{"/assets/work/circlethrice/day.png", "/assets/work/circlethrice/range.mp4"} {
+	for _, item := range []struct{ path, body string }{{"/assets/work/circlethrice/day.png", "fixture image day"}, {"/assets/work/circlethrice/range.mp4", "fixture video range"}} {
+		path := item.path
 		out := request(path)
-		if out.Code != http.StatusOK || out.Body.Len() == 0 || out.Header().Get("Cache-Control") != "no-store" {
+		if out.Code != http.StatusOK || out.Body.String() != item.body || out.Header().Get("Cache-Control") != "no-store" {
 			t.Fatalf("%s: status=%d bytes=%d cache=%q", path, out.Code, out.Body.Len(), out.Header().Get("Cache-Control"))
 		}
+	}
+	story.Sections[1].Media[0].Stills = append(story.Sections[1].Media[0].Stills, templates.StoryStill{ID: "missing", URL: "/assets/work/circlethrice/missing.png", Alt: "Missing image", Caption: "Missing image", Public: true, Width: 720, Height: 720})
+	if out := request("/assets/work/circlethrice/missing.png"); out.Code != http.StatusNotFound || out.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("missing referenced file: status=%d cache=%q", out.Code, out.Header().Get("Cache-Control"))
 	}
 	if out := request("/assets/work/circlethrice/unreferenced.png"); out.Code != http.StatusNotFound {
 		t.Fatalf("unreferenced status=%d", out.Code)
@@ -118,9 +123,7 @@ func TestPortfolioAssetAllowlist(t *testing.T) {
 	if out := request("/assets/work/circlethrice/range.mp4"); out.Code != http.StatusNotFound {
 		t.Fatalf("movie without stills status=%d", out.Code)
 	}
-	h.config.PortfolioEnabled = false
-	mux = http.NewServeMux()
-	mux.HandleFunc("GET /assets/work/{slug}/{filename}", h.workAsset)
+	active = handler(false)
 	if out := request("/assets/work/circlethrice/day.png"); out.Code != http.StatusNotFound || out.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("disabled: status=%d cache=%q", out.Code, out.Header().Get("Cache-Control"))
 	}

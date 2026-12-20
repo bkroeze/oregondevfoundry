@@ -1,6 +1,7 @@
 package web
 
 import (
+	"io/fs"
 	"net/http"
 	"path"
 	"strings"
@@ -59,7 +60,13 @@ func (h Handler) workAsset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	http.ServeFileFS(w, r, h.portfolioAssets, "static"+requested)
+	name := "static" + requested
+	info, err := fs.Stat(h.portfolioAssets, name)
+	if err != nil || !info.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeFileFS(w, r, h.portfolioAssets, name)
 }
 
 func storyHasAsset(story *templates.Story, requested string) bool {

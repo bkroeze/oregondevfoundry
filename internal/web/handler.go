@@ -65,6 +65,10 @@ func NewHandler(cfg config.Config, sender contact.Sender, verifier contact.Verif
 }
 
 func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store, store *commerce.Store, gateway payment.Gateway, mailer notifications.Mailer) http.Handler {
+	return newHandlerWithPortfolio(cfg, sender, verifier, users, store, gateway, mailer, circleThriceStory(cfg.PortfolioEnabled), assets)
+}
+
+func newHandlerWithPortfolio(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store, store *commerce.Store, gateway payment.Gateway, mailer notifications.Mailer, story *templates.Story, portfolioAssets fs.FS) http.Handler {
 	if cfg.ServicesEnabled {
 		if err := store.EnsureSignageCatalog(context.Background()); err != nil {
 			slog.Error("initialize signage catalog", "error", err)
@@ -73,7 +77,7 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 			})
 		}
 	}
-	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4), portfolio: circleThriceStory(cfg.PortfolioEnabled), portfolioAssets: assets}
+	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4), portfolio: story, portfolioAssets: portfolioAssets}
 	static, _ := fs.Sub(assets, "static")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health)
