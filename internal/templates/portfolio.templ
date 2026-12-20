@@ -1,0 +1,106 @@
+package templates
+
+templ StoryPage(story Story, account AccountView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="description" content={ story.Summary }/>
+			<title>{ story.Headline } · Oregon Dev Foundry</title>
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/styles.css"/>
+		</head>
+		<body>
+			<a class="skip-link" href="#main">Skip to content</a>
+			@SiteHeader(account)
+			<main id="main" class="portfolio-main">
+				<section class="section-pad portfolio-intro">
+					<p class="kicker">Client engagement</p>
+					<h1>{ story.Headline }</h1>
+					<p>{ story.Summary }</p>
+					<p><strong>Our role:</strong> { story.Role }</p>
+					for _, still := range AvailableStills(story.Codex) {
+						if still.ID == "month" {
+							<figure class="portfolio-lead"><img src={ templ.URL(still.URL) } alt={ still.Alt }/><figcaption>{ still.Caption }</figcaption></figure>
+						}
+					}
+				</section>
+				for index, section := range story.Sections {
+					<section class="section-pad portfolio-section">
+						<h2>{ section.Question }</h2>
+						<p>{ section.Text }</p>
+						if index == 1 {
+							@StillSequence("codex", "The Codex across five timeframes", story.Codex)
+						}
+						if index == 2 {
+							@StillSequence("orrery", "The Orrery controls", story.Orrery)
+							if story.Video.Available() {
+								<figure class="portfolio-video">
+									<video controls playsinline muted preload="none" poster={ story.Video.Poster } data-portfolio-video></video>
+									<button type="button" data-video-src={ story.Video.URL } data-video-play hidden>Play Meridian animation</button>
+									<p data-video-status role="status"></p>
+									<figcaption>Meridian animation</figcaption>
+									<p>{ story.Video.Transcript }</p>
+								</figure>
+							}
+							@StillSequence("meridian", "Meridian range", story.Meridian)
+						}
+					</section>
+				}
+				if story.Quote.Complete() {
+					<section class="section-pad portfolio-quote-section" aria-label="Client testimonial">
+						<figure class="portfolio-quote">
+							<blockquote><p>{ story.Quote.Paragraphs[0] }</p><p>{ story.Quote.Paragraphs[1] }</p></blockquote>
+							<figcaption>
+								<cite>{ story.Quote.Attribution }</cite>
+								if story.Quote.Role != "" {
+									<span>· { story.Quote.Role }</span>
+								}
+								<span>· { story.Quote.Organization }</span>
+							</figcaption>
+						</figure>
+					</section>
+				}
+				<section class="section-pad portfolio-next">
+					<h2>Where next?</h2>
+					<a href="/#work">Back to Work</a>
+					<a href="/#contact">Start a conversation ↗</a>
+					for _, link := range story.Links {
+						if link.Public {
+							<a href={ templ.URL(link.URL) }>{ link.Label } ↗</a>
+						}
+					}
+				</section>
+			</main>
+			@PageFooter()
+			if story.Video.Available() {
+				<script src="/portfolio.js" defer></script>
+			}
+		</body>
+	</html>
+}
+
+templ StillSequence(prefix string, heading string, stills []StoryStill) {
+	if len(AvailableStills(stills)) > 0 {
+		<div class="portfolio-sequence" aria-label={ heading }>
+			<h3>{ heading }</h3>
+			for i, still := range AvailableStills(stills) {
+				<figure id={ prefix + "-" + still.ID } class="portfolio-still">
+					<img src={ templ.URL(still.URL) } alt={ still.Alt } loading="lazy"/>
+					<figcaption><strong>{ still.Label }</strong> — { still.Caption }</figcaption>
+					<nav aria-label={ still.Label + " still navigation" }>
+						if i > 0 {
+							<a href={ templ.SafeURL("#" + prefix + "-" + AvailableStills(stills)[i-1].ID) }>Previous</a>
+						}
+						if i + 1 < len(AvailableStills(stills)) {
+							<a href={ templ.SafeURL("#" + prefix + "-" + AvailableStills(stills)[i+1].ID) }>Next</a>
+						}
+					</nav>
+				</figure>
+			}
+		</div>
+	}
+}

@@ -82,6 +82,11 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 	mux.Handle("GET /script.js", cache(http.FileServer(http.FS(static))))
 	mux.Handle("GET /meridian-presale/", cache(http.FileServer(http.FS(static))))
 	mux.HandleFunc("GET /media/products/{filename}", h.productImage)
+	mux.HandleFunc("GET /work/{slug}", h.workStory)
+	mux.HandleFunc("GET /assets/work/{slug}/{filename}", h.workAsset)
+	if cfg.PortfolioEnabled {
+		mux.Handle("GET /portfolio.js", cache(http.FileServer(http.FS(static))))
+	}
 	if cfg.TestimonialsEnabled {
 		mux.Handle("GET /assets/testimonials/", cache(http.FileServer(http.FS(static))))
 	}
@@ -446,7 +451,7 @@ func (h Handler) renderContact(w http.ResponseWriter, r *http.Request, status in
 
 func (h Handler) render(w http.ResponseWriter, r *http.Request, status int, data templates.ContactFormData) {
 	data.TurnstileSiteKey = h.config.TurnstileSiteKey
-	h.renderComponent(w, r, status, templates.Page(data, h.accountView(w, r), h.config.TestimonialsEnabled))
+	h.renderComponent(w, r, status, templates.Page(data, h.accountView(w, r), h.config.TestimonialsEnabled, h.publicStory()))
 }
 
 func (h Handler) renderComponent(w http.ResponseWriter, r *http.Request, status int, component templ.Component) {

@@ -1197,3 +1197,22 @@ footer p { margin: 0; }
     padding: var(--space-6);
   }
 }
+
+.portfolio-intro h1 { max-width: 18ch; font-size: clamp(2.8rem, 6vw, 6rem); line-height: 1; letter-spacing: -.06em; }
+.portfolio-intro > p:not(.kicker), .portfolio-section > p { max-width: 65ch; font-size: 1.2rem; line-height: 1.6; }
+.portfolio-section h2, .portfolio-next h2 { font-size: clamp(2rem, 4vw, 4rem); letter-spacing: -.05em; }
+.portfolio-sequence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 3rem; }
+.portfolio-sequence h3 { grid-column: 1 / -1; }
+.portfolio-still, .portfolio-video { min-width: 0; margin: 0; }
+.portfolio-still img, .portfolio-video video { display: block; width: 100%; height: auto; object-fit: contain; }
+.portfolio-still figcaption, .portfolio-video figcaption { margin-top: .75rem; line-height: 1.5; }
+.portfolio-still nav, .portfolio-next { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.portfolio-video { margin-top: 3rem; max-width: 720px; }
+.portfolio-quote { margin: 0; border: 2px solid var(--ink); padding: clamp(1.5rem, 5vw, 4rem); box-shadow: .6rem .6rem 0 var(--hot); }
+.portfolio-quote blockquote { margin: 0; max-width: 65ch; font-size: clamp(1.2rem, 2vw, 1.8rem); line-height: 1.5; }
+.portfolio-quote figcaption { margin-top: 2rem; }
+.portfolio-next h2 { flex-basis: 100%; }
+@media (max-width: 850px) { .portfolio-sequence { grid-template-columns: 1fr; } }
+.portfolio-lead { margin: 3rem 0 0; max-width: 900px; }
+.portfolio-lead img { display: block; width: 100%; height: auto; }
+.portfolio-lead figcaption { margin-top: .75rem; }
