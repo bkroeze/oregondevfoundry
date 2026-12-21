@@ -6,7 +6,7 @@ type ContactFormData struct {
 	Status, State, TurnstileSiteKey string
 }
 
-templ Page(form ContactFormData, account AccountView, testimonialsEnabled bool) {
+templ Page(form ContactFormData, account AccountView, testimonialsEnabled bool, portfolio *Story) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -87,12 +87,19 @@ templ Page(form ContactFormData, account AccountView, testimonialsEnabled bool) 
 							<span class="plate">A / Products</span>
 							<h3>Software we own and operate.</h3>
 							<p>Focused products built around recurring, practical needs. Designed as durable businesses—not demos waiting for an exit.</p>
-							<span class="status">Portfolio coming into focus</span>
+							if portfolio != nil && portfolio.Kind == OwnedProduct {
+								<a class="text-link" href={ templ.SafeURL("/work/" + portfolio.Slug) }>{ portfolio.Headline } ↗</a>
+							} else {
+								<span class="status">Portfolio coming into focus</span>
+							}
 						</article>
 						<article>
 							<span class="plate plate-dark">B / Engagements</span>
 							<h3>Hard operational problems, deliberately chosen.</h3>
 							<p>Product strategy, workflow software, AI-enabled systems, and rescue work where clarity matters as much as code.</p>
+							if portfolio != nil && portfolio.Kind == ClientEngagement {
+								<a class="text-link" href={ templ.SafeURL("/work/" + portfolio.Slug) }>{ portfolio.Headline } ↗</a>
+							}
 							<a class="text-link" href="#contact">Tell us what is stuck ↗</a>
 						</article>
 					</div>
@@ -134,7 +141,11 @@ templ Page(form ContactFormData, account AccountView, testimonialsEnabled bool) 
 					<blockquote>Ideas are cheap ore. The work is applying enough heat, pressure, and discipline to make something that holds.</blockquote>
 					<div class="about-detail">
 						<p>Oregon Dev Foundry is an independent software company in Portland, Oregon. We believe the people who build a system should understand the work it changes—and remain accountable after launch.</p>
-						<p>This is a working identity and an early site concept. The portfolio, case studies, and deeper company story will arrive as the foundry produces them.</p>
+						if portfolio != nil {
+							<p>Explore our work and the systems we build with our partners.</p>
+						} else {
+							<p>This is a working identity and an early site concept. The portfolio, case studies, and deeper company story will arrive as the foundry produces them.</p>
+						}
 					</div>
 				</section>
 				<section id="contact" class="contact-section">

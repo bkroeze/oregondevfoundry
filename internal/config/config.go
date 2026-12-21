@@ -28,6 +28,7 @@ type Config struct {
 	SessionCookieSecure  bool
 	ServicesEnabled      bool
 	TestimonialsEnabled  bool
+	PortfolioEnabled     bool
 	StripeSecretKey      string
 	StripePublishableKey string
 	StripeWebhookSecret  string
@@ -81,6 +82,14 @@ func Load() (Config, error) {
 			return Config{}, errors.New("TESTIMONIALS_ENABLED must be true or false")
 		}
 		cfg.TestimonialsEnabled = enabled
+	}
+
+	if value := strings.TrimSpace(os.Getenv("PORTFOLIO_ENABLED")); value != "" {
+		enabled, err := strconv.ParseBool(value)
+		if err != nil {
+			return Config{}, errors.New("PORTFOLIO_ENABLED must be true or false")
+		}
+		cfg.PortfolioEnabled = enabled
 	}
 
 	port := defaultPort

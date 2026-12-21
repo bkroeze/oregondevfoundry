@@ -36,14 +36,16 @@ const (
 var assets embed.FS
 
 type Handler struct {
-	config       config.Config
-	sender       contact.Sender
-	verifier     contact.Verifier
-	users        *auth.Store
-	commerce     *commerce.Store
-	payments     payment.Gateway
-	mailer       notifications.Mailer
-	loginLimiter *loginLimiter
+	config          config.Config
+	sender          contact.Sender
+	verifier        contact.Verifier
+	users           *auth.Store
+	commerce        *commerce.Store
+	payments        payment.Gateway
+	mailer          notifications.Mailer
+	loginLimiter    *loginLimiter
+	portfolio       *templates.Story
+	portfolioAssets fs.FS
 }
 
 func NewHandler(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store) http.Handler {
@@ -63,6 +65,10 @@ func NewHandler(cfg config.Config, sender contact.Sender, verifier contact.Verif
 }
 
 func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store, store *commerce.Store, gateway payment.Gateway, mailer notifications.Mailer) http.Handler {
+	return newHandlerWithPortfolio(cfg, sender, verifier, users, store, gateway, mailer, circleThriceStory(cfg.PortfolioEnabled), assets)
+}
+
+func newHandlerWithPortfolio(cfg config.Config, sender contact.Sender, verifier contact.Verifier, users *auth.Store, store *commerce.Store, gateway payment.Gateway, mailer notifications.Mailer, story *templates.Story, portfolioAssets fs.FS) http.Handler {
 	if cfg.ServicesEnabled {
 		if err := store.EnsureSignageCatalog(context.Background()); err != nil {
 			slog.Error("initialize signage catalog", "error", err)
@@ -71,7 +77,7 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 			})
 		}
 	}
-	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4)}
+	h := Handler{config: cfg, sender: sender, verifier: verifier, users: users, commerce: store, payments: gateway, mailer: mailer, loginLimiter: newLoginLimiter(4), portfolio: story, portfolioAssets: portfolioAssets}
 	static, _ := fs.Sub(assets, "static")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health)
@@ -82,6 +88,11 @@ func NewHandlerWithCommerce(cfg config.Config, sender contact.Sender, verifier c
 	mux.Handle("GET /script.js", cache(http.FileServer(http.FS(static))))
 	mux.Handle("GET /meridian-presale/", cache(http.FileServer(http.FS(static))))
 	mux.HandleFunc("GET /media/products/{filename}", h.productImage)
+	mux.HandleFunc("GET /work/{slug}", h.workStory)
+	mux.HandleFunc("GET /assets/work/{slug}/{filename}", h.workAsset)
+	if cfg.PortfolioEnabled {
+		mux.Handle("GET /portfolio.js", cache(http.FileServer(http.FS(static))))
+	}
 	if cfg.TestimonialsEnabled {
 		mux.Handle("GET /assets/testimonials/", cache(http.FileServer(http.FS(static))))
 	}
@@ -446,7 +457,7 @@ func (h Handler) renderContact(w http.ResponseWriter, r *http.Request, status in
 
 func (h Handler) render(w http.ResponseWriter, r *http.Request, status int, data templates.ContactFormData) {
 	data.TurnstileSiteKey = h.config.TurnstileSiteKey
-	h.renderComponent(w, r, status, templates.Page(data, h.accountView(w, r), h.config.TestimonialsEnabled))
+	h.renderComponent(w, r, status, templates.Page(data, h.accountView(w, r), h.config.TestimonialsEnabled, h.publicStory()))
 }
 
 func (h Handler) renderComponent(w http.ResponseWriter, r *http.Request, status int, component templ.Component) {

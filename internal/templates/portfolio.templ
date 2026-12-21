@@ -1,0 +1,115 @@
+package templates
+
+import "fmt"
+
+templ StoryPage(story Story, account AccountView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="description" content={ story.Summary }/>
+			<title>{ story.Headline } · Oregon Dev Foundry</title>
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/styles.css"/>
+		</head>
+		<body>
+			<a class="skip-link" href="#main">Skip to content</a>
+			@SiteHeader(account)
+			<main id="main" class="portfolio-main">
+				<section class="section-pad portfolio-intro">
+					<p class="kicker">{ story.KindLabel() }</p>
+					<h1>{ story.Headline }</h1>
+					<p>{ story.Summary }</p>
+					<p><strong>Our role:</strong> { story.Role }</p>
+					for _, section := range story.Sections {
+						for _, media := range section.Media {
+							for _, still := range AvailableStills(media.Stills) {
+								if still.Lead {
+									<figure class="portfolio-lead"><img src={ templ.URL(still.URL) } alt={ still.Alt } width={ fmt.Sprint(still.Width) } height={ fmt.Sprint(still.Height) }/><figcaption>{ still.Caption }</figcaption></figure>
+								}
+							}
+						}
+					}
+				</section>
+				for _, section := range story.Sections {
+					<section class="section-pad portfolio-section">
+						<h2>{ section.Question }</h2>
+						<p>{ section.Text }</p>
+						for _, media := range section.Media {
+							if media.VideoReady() {
+								<figure class="portfolio-video" data-portfolio-player>
+									<img src={ templ.URL(media.Video.Poster) } alt="Meridian animation poster" data-video-poster/>
+									<button type="button" data-video-src={ media.Video.URL } data-video-play hidden>Play Meridian animation</button>
+									<video controls playsinline muted preload="none" data-portfolio-video hidden></video>
+									<p data-video-status role="status"></p>
+									<figcaption>Meridian animation</figcaption>
+									<p>{ media.Video.Transcript }</p>
+								</figure>
+							}
+							@StillSequence(media.ID, media.Heading, media.Stills)
+						}
+					</section>
+				}
+				if story.Quote.Complete() {
+					<section class="section-pad portfolio-quote-section" aria-label="Client testimonial">
+						<figure class="portfolio-quote">
+							<blockquote><p>{ story.Quote.Paragraphs[0] }</p><p>{ story.Quote.Paragraphs[1] }</p></blockquote>
+							<figcaption>
+								<cite>{ story.Quote.Attribution }</cite>
+								if story.Quote.Role != "" {
+									<span>· { story.Quote.Role }</span>
+								}
+								<span>· { story.Quote.Organization }</span>
+							</figcaption>
+						</figure>
+					</section>
+				}
+				<section class="section-pad portfolio-next">
+					<h2>Where next?</h2>
+					<a href="/#work">Back to Work</a>
+					<a href="/#contact">Start a conversation ↗</a>
+					for _, link := range story.Links {
+						if link.Public {
+							<a href={ templ.URL(link.URL) }>{ link.Label } ↗</a>
+						}
+					}
+				</section>
+			</main>
+			@PageFooter()
+			if story.HasVideo() {
+				<script src="/portfolio.js" defer></script>
+			}
+		</body>
+	</html>
+}
+
+templ StillSequence(prefix string, heading string, stills []StoryStill) {
+	if len(AvailableStills(stills)) > 0 {
+		<div class="portfolio-sequence" aria-label={ heading }>
+			<h3>{ heading }</h3>
+			for i, still := range AvailableStills(stills) {
+				<figure id={ prefix + "-" + still.ID } class="portfolio-still">
+					<img src={ templ.URL(still.URL) } alt={ still.Alt } width={ fmt.Sprint(still.Width) } height={ fmt.Sprint(still.Height) } loading="lazy"/>
+					<figcaption>
+						<strong>{ still.Label }</strong>
+						if still.Date != "" {
+							<time datetime={ still.Date }>{ still.Date }</time>
+						}
+						<span>— { still.Caption }</span>
+					</figcaption>
+					<nav aria-label={ still.Label + " still navigation" }>
+						if i > 0 {
+							<a href={ templ.SafeURL("#" + prefix + "-" + AvailableStills(stills)[i-1].ID) }>Previous</a>
+						}
+						if i + 1 < len(AvailableStills(stills)) {
+							<a href={ templ.SafeURL("#" + prefix + "-" + AvailableStills(stills)[i+1].ID) }>Next</a>
+						}
+					</nav>
+				</figure>
+			}
+		</div>
+	}
+}

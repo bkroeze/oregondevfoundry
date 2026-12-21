@@ -61,6 +61,7 @@ $EDITOR .env
 | `SESSION_COOKIE_SECURE` | No | `true` by default. Set `false` only for local plain-HTTP development. |
 | `SERVICES_ENABLED` | No | Registers the public services catalog, AI Concierge, and vending-signage endpoints and shows the primary-navigation link when `true`; default `false`. |
 | `TESTIMONIALS_ENABLED` | No | Renders the homepage testimonials section and serves its image assets when `true`; default `false`. |
+| `PORTFOLIO_ENABLED` | No | Enables the Circle Thrice Work story and explicitly referenced story assets when `true`; default `false`. Keep disabled until publication is approved. |
 
 Mailgun, Turnstile, and Stripe secrets remain server-side. Stripe configuration is optional as a group for local development without checkout; checkout routes return unavailable until all four checkout values are configured. Production Mailgun must contain active `order-status` and `purchase-account-invitation` templates using the variables sent by `internal/notifications`.
 
@@ -199,6 +200,8 @@ just check      # generation consistency, format, tests, vet, and build
 | `GET, POST /account/invite` | Activate an account requested during purchase. |
 | `GET /styles.css` | Embedded stylesheet. |
 | `GET /script.js` | Embedded navigation/year/HTMX integration script. |
+| `GET /work/circlethrice` | Render the Circle Thrice engagement when `PORTFOLIO_ENABLED=true`; otherwise return `404`. |
+| `GET /assets/work/circlethrice/{filename}` | Serve only story-referenced assets when the story is enabled; otherwise return `404`. |
 | `GET /assets/testimonials/*` | Serve testimonial logos when `TESTIMONIALS_ENABLED=true`; otherwise the routes return `404`. |
 | `GET /api/contact-config` | Return the public Turnstile site key. |
 | `POST /api/contact` | Validate Turnstile and send the inquiry through Mailgun. |
@@ -235,3 +238,7 @@ just docker-release v1.2.3
 ```
 
 Do not bake `.env` into an image or commit it. Configure production secrets through the deployment platform.
+
+### Portfolio publication
+
+The Circle Thrice story is a disabled scaffold. Enable it only after the story and its exact materials are approved for publication. `internal/web/portfolio.go` defines the story and its ordered Codex, Orrery, and Meridian still slots. Empty slots are not rendered. Add only approved public assets under `internal/web/static/assets/work/circlethrice/` and reference them from the corresponding slot with alt text, a caption and intrinsic dimensions, and set that slot public only after approval. Only referenced files are served, and only while the story is enabled. Attach each ordered media group to its story section. The optional Meridian video requires its public flag, an approved poster, transcript, silent MP4 and approved and dated start, midpoint and end stills. It loads only on a visitor's request; retain the dated stills for non-video access. The optional testimonial requires its approval flag, both approved paragraphs, attribution, and organization; otherwise the entire block is omitted. Do not store private notes or unapproved assets in the repository or public asset directory.
