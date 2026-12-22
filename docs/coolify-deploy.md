@@ -1,10 +1,20 @@
 # Coolify production deployment
 
-This is an operator runbook, not a record of a deployment. Writing this document did **not** deploy an image, change production configuration, migrate production data, or create/reset production credentials. Production inspection was read-only. Schedule an explicit maintenance window before executing the mutating steps; this is **not** a zero-downtime SQLite rollout.
+Do not use this document for production deployment. Its Coolify host, application and storage assumptions do not match the reported production stack. A corrected and verified deployment and rollback runbook is required before production work.
 
-## Scope and observed configuration
+## Point-in-time production evidence
 
-Observations are a point-in-time snapshot, not an immutable configuration guarantee. Recheck them before proceeding.
+On December 21, 2026 (Pacific), OREG-27's read-only inspection found one running container, `/oregondevfoundry-oregondevfoundry-1`, for Compose service `oregondevfoundry`, with working directory `/opt/stacks/oregondevfoundry` on `host.misteragent.dev`. Its image was `ghcr.io/bkroeze/oregon-dev-foundry@sha256:5dc15f630ad32e59fce34e9cacd64d1bf428317bfcb804c9d6e130e3c1473875`, with the same reported image ID digest. A writable `rprivate` bind mapped `/opt/barnlab-prod/oregondevfoundry-data` to `/data`.
+
+Bruce reported that the stack is managed through nginx-proxy; OREG-27 did not verify that or proxy routing. This snapshot does not verify database configuration, backup, restore, deployment or rollback procedures. Release remains held.
+
+## Historical Coolify material — unverified for production
+
+The remaining configuration claims, instructions and commands are historical and unverified for the reported production stack. Do not execute them for production; they are not a replacement deployment or rollback runbook.
+
+### Scope and observed configuration
+
+The following describes the earlier Coolify assumptions, not verified current production configuration.
 
 | Setting | Observed production value |
 | --- | --- |
