@@ -37,6 +37,15 @@ func (h Handler) publicStory() *templates.Story {
 	return story
 }
 
+func (h Handler) portfolioPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if h.publicStory() == nil {
+		http.NotFound(w, r)
+		return
+	}
+	h.renderComponent(w, r, http.StatusOK, templates.PortfolioPage(h.accountView(w, r)))
+}
+
 func (h Handler) workStory(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	story := h.publicStory()

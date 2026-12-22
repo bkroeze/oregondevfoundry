@@ -88,6 +88,7 @@ func newHandlerWithPortfolio(cfg config.Config, sender contact.Sender, verifier 
 	mux.Handle("GET /script.js", cache(http.FileServer(http.FS(static))))
 	mux.Handle("GET /meridian-presale/", cache(http.FileServer(http.FS(static))))
 	mux.HandleFunc("GET /media/products/{filename}", h.productImage)
+	mux.HandleFunc("GET /portfolio", h.portfolioPage)
 	mux.HandleFunc("GET /work/{slug}", h.workStory)
 	mux.HandleFunc("GET /assets/work/{slug}/{filename}", h.workAsset)
 	if cfg.PortfolioEnabled {
@@ -313,7 +314,7 @@ func (h Handler) requireAccount(w http.ResponseWriter, r *http.Request) (templat
 }
 
 func (h Handler) accountView(w http.ResponseWriter, r *http.Request) templates.AccountView {
-	view := templates.AccountView{CSRFToken: h.ensureCSRF(w, r), Status: string(auth.StatusVisitor), ServicesEnabled: h.config.ServicesEnabled}
+	view := templates.AccountView{CSRFToken: h.ensureCSRF(w, r), Status: string(auth.StatusVisitor), ServicesEnabled: h.config.ServicesEnabled, PortfolioEnabled: h.publicStory() != nil}
 	cookie, err := r.Cookie(sessionCookie)
 	if err != nil {
 		return view
