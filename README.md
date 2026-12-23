@@ -61,7 +61,7 @@ $EDITOR .env
 | `SESSION_COOKIE_SECURE` | No | `true` by default. Set `false` only for local plain-HTTP development. |
 | `SERVICES_ENABLED` | No | Registers the public services catalog, AI Concierge, and vending-signage endpoints and shows the primary-navigation link when `true`; default `false`. |
 | `TESTIMONIALS_ENABLED` | No | Renders the homepage testimonials section and serves its image assets when `true`; default `false`. |
-| `PORTFOLIO_ENABLED` | No | Enables the Circle Thrice Work story and explicitly referenced story assets when `true`; default `false`. Keep disabled until publication is approved. |
+| `PORTFOLIO_ENABLED` | No | Enables the Portfolio navigation and landing page, Circle Thrice Work story, and explicitly referenced story assets when `true`; default `false`. Keep disabled until publication is approved. |
 
 Mailgun, Turnstile, and Stripe secrets remain server-side. Stripe configuration is optional as a group for local development without checkout; checkout routes return unavailable until all four checkout values are configured. Production Mailgun must contain active `order-status` and `purchase-account-invitation` templates using the variables sent by `internal/notifications`.
 

@@ -2,6 +2,27 @@ package templates
 
 import "fmt"
 
+templ PortfolioPage(account AccountView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		@PageHead("Portfolio")
+		<body>
+			<a class="skip-link" href="#main">Skip to content</a>
+			@SiteHeader(account)
+			<main id="main" class="portfolio-main">
+				<section class="section-pad portfolio-intro">
+					<h1>Portfolio</h1>
+					<p class="kicker">Client engagement</p>
+					<h2>Circle Thrice</h2>
+					<p>How do you plan a day without losing sight of the year? We helped Circle Thrice build an astrology planner that lets you zoom from one day’s lunar detail to a whole year.</p>
+					<a class="text-link" href="/work/circlethrice">Read the Circle Thrice story ↗</a>
+				</section>
+			</main>
+			@PageFooter()
+		</body>
+	</html>
+}
+
 templ StoryPage(story Story, account AccountView) {
 	<!DOCTYPE html>
 	<html lang="en">
