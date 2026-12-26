@@ -168,7 +168,7 @@ just build      # production-style static Go binary in bin/
 just check      # generation consistency, format, tests, vet, and build
 ```
 
-`bin/` is ignored. Generated `*_templ.go` files are source artifacts and should remain synchronized with their `.templ` inputs.
+`just check` stops at the first failed step and exits nonzero. `bin/` is ignored. Generated `*_templ.go` files are source artifacts and should remain synchronized with their `.templ` inputs.
 
 ## HTTP behavior
 
