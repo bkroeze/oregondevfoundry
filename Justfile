@@ -84,6 +84,7 @@ lint:
 # Verify generation, formatting, tests, vet, and a production build.
 check:
     #!/usr/bin/env bash
+    set -euo pipefail
     before="$(mktemp -d)"
     trap 'rm -rf "$before"' EXIT
     {{ templ }} fmt .
